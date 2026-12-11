@@ -68,7 +68,7 @@ export const projects: Project[] = [
       "eMr is a platform Job Requisition platform for manpower request, monitoring recruitment progress, management employement contract, controlling MR, and more",
     stack: ["Angular", "Typescript", "TailwindCSS", "Material UI"],
     image: "/images/projects/Emr.webp",
-    liveUrl: "https://www.newxlife.xl.co.id/en/",
+    liveUrl: "",
     githubUrl: "",
   },
   {
@@ -99,7 +99,7 @@ export const projects: Project[] = [
       "A secure registration system for new XL and AXIS prepaid numbers, utilizing biometric verification to ensure the user is genuine and their identity is valid. The platform captures a live facial photo and requires users to input their NIK (Nomor Induk Kependudukan). Both the face and NIK are cross-checked with the Dukcapil (Indonesian Civil Registry) to confirm identity accuracy and prevent fraud",
     stack: ["React.js", "Next.js", "Redux"],
     image: "/images/projects/XLPrepaidRegistrasi.webp",
-    liveUrl: "https://registrasi.xlaxiata.co.id/",
+    liveUrl: "",
     githubUrl: "",
   },
   {

@@ -1,25 +1,53 @@
 import type { MDXComponents } from "mdx/types";
-import type { ComponentProps } from "react";
+import { type ComponentProps, isValidElement, type ReactNode } from "react";
+
+import { slugify } from "@/src/shared/lib/mdx/headings";
+
+const languageNames: Record<string, string> = {
+  bash: "Terminal",
+  javascript: "JavaScript",
+  json: "JSON",
+  tsx: "TSX",
+  typescript: "TypeScript",
+};
 
 function Pre(props: ComponentProps<"pre">) {
+  const language = props.className?.match(/language-(\w+)/)?.[1];
+
   return (
     <div className="code-block group relative">
-      <button
-        type="button"
-        className="code-copy-btn"
-        data-copy-code
-        aria-label="Copy code"
-      >
-        <span className="state-default">Copy</span>
-        <span className="state-copied">Copied!</span>
-      </button>
-      <pre {...props} />
+      <div className="code-block-bar">
+        <span>{language ? (languageNames[language] ?? language) : null}</span>
+        <button
+          type="button"
+          className="code-copy-btn"
+          data-copy-code
+          aria-label="Copy code"
+        >
+          <span className="state-default">Copy</span>
+          <span className="state-copied">Copied</span>
+        </button>
+      </div>
+      <pre tabIndex={0} {...props} />
     </div>
   );
 }
 
+function textOf(node: ReactNode): string {
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(textOf).join("");
+  if (isValidElement<{ children?: ReactNode }>(node))
+    return textOf(node.props.children);
+  return "";
+}
+
+function H2(props: ComponentProps<"h2">) {
+  return <h2 id={slugify(textOf(props.children))} {...props} />;
+}
+
 export const mdxComponents: MDXComponents = {
   pre: Pre,
+  h2: H2,
 };
 
 export function getMDXComponents(): MDXComponents {

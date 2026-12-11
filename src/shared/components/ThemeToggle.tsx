@@ -30,17 +30,9 @@ export default function ThemeToggle() {
       onClick={toggle}
       aria-label={ariaLabel}
       title={ariaLabel}
-      className="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-slate-100 px-3 py-1.5 text-slate-800 hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 dark:border-white/10 dark:bg-white/5 dark:text-white/90 dark:hover:bg-white/10 cursor-pointer"
+      className="nav-link w-11 justify-center px-0! text-xl"
     >
-      {mounted && isDark ? (
-        <span className="flex items-center gap-2 text-sm">
-          <FiSun /> Light
-        </span>
-      ) : (
-        <span className="flex items-center gap-2 text-sm">
-          <FiMoon /> Dark
-        </span>
-      )}
+      {mounted && isDark ? <FiSun aria-hidden /> : <FiMoon aria-hidden />}
     </button>
   );
 }

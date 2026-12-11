@@ -1,81 +1,35 @@
 import Link from "next/link";
-import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
+
+interface PaginationProps {
+  current: number;
+  totalPages: number;
+}
+
+function pageHref(page: number) {
+  return page <= 1 ? "/blog" : `/blog?page=${page}`;
+}
 
 export default function Pagination({
   current,
   totalPages,
-  basePath = "/blog",
-  queryParam,
-}: Readonly<{
-  current: number;
-  totalPages: number;
-  basePath?: string;
-  queryParam?: string;
-}>) {
-  const pageHref = (n: number) => {
-    if (n <= 1) {
-      return basePath;
-    }
-    if (queryParam) {
-      return `${basePath}?${queryParam}=${n}`;
-    }
-    return `${basePath}/page/${n}`;
-  };
-
-  const prevHref = pageHref(current - 1);
-  const nextHref = pageHref(current + 1);
-  const isFirst = current === 1;
-  const isLast = current === totalPages;
-
-  const pages = Array.from({ length: totalPages }, (_, i) => i + 1);
+}: Readonly<PaginationProps>) {
+  if (totalPages <= 1) return null;
 
   return (
-    <nav className="mt-8 flex justify-center" aria-label="Pagination">
-      <div className="inline-flex items-center gap-1.5">
-        <Link
-          href={isFirst ? "#" : prevHref}
-          aria-disabled={isFirst}
-          className={
-            isFirst
-              ? "pointer-events-none inline-flex h-9 items-center gap-1 rounded-md px-2.5 text-sm text-slate-400 border border-slate-200 dark:text-white/30 dark:border-white/10"
-              : "inline-flex h-9 items-center gap-1 rounded-md px-2.5 text-sm text-slate-700 hover:bg-slate-100 border border-slate-200 dark:text-white/85 dark:border-white/10 dark:hover:bg-white/10"
-          }
-        >
-          <FiChevronLeft />
-          <span>Prev</span>
+    <nav
+      aria-label="Pagination"
+      className="mt-20 flex flex-wrap gap-x-8 font-bold"
+    >
+      {current > 1 ? (
+        <Link href={pageHref(current - 1)} className="link py-2.5">
+          Newer posts
         </Link>
-
-        <ul className="flex items-center gap-1.5">
-          {pages.map((n) => (
-            <li key={n}>
-              <Link
-                href={pageHref(n)}
-                aria-current={n === current ? "page" : undefined}
-                className={
-                  n === current
-                    ? "inline-flex h-9 min-w-9 items-center justify-center rounded-md px-3 text-sm bg-accent/10 text-accent border border-accent/40"
-                    : "inline-flex h-9 min-w-9 items-center justify-center rounded-md px-3 text-sm text-slate-700 hover:bg-slate-100 border border-slate-200 dark:text-white/85 dark:border-white/10 dark:hover:bg-white/10"
-                }
-              >
-                {n}
-              </Link>
-            </li>
-          ))}
-        </ul>
-
-        <Link
-          href={isLast ? "#" : nextHref}
-          aria-disabled={isLast}
-          className={
-            isLast
-              ? "pointer-events-none inline-flex h-9 items-center gap-1 rounded-md px-2.5 text-sm text-slate-400 border border-slate-200 dark:text-white/30 dark:border-white/10"
-              : "inline-flex h-9 items-center gap-1 rounded-md px-2.5 text-sm text-slate-700 hover:bg-slate-100 border border-slate-200 dark:text-white/85 dark:border-white/10 dark:hover:bg-white/10"
-          }
-        >
-          <span>Next</span>
-          <FiChevronRight />
+      ) : null}
+      {current < totalPages ? (
+        <Link href={pageHref(current + 1)} className="link py-2.5">
+          Older posts
         </Link>
-      </div>
+      ) : null}
     </nav>
   );
 }

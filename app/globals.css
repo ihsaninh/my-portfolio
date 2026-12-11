@@ -23,10 +23,12 @@
     --glass-border: 255 255 255;
   }
   html {
-    @apply scroll-smooth scroll-p-32;
+    @apply scroll-p-6 motion-safe:scroll-smooth;
   }
   body {
-    @apply font-primary leading-loose bg-white text-slate-800 dark:bg-primary dark:text-white;
+    @apply font-primary leading-loose;
+    background-color: var(--paper);
+    color: var(--ink);
   }
   html,
   body {
@@ -64,6 +66,216 @@
 }
 ::-webkit-scrollbar-thumb:hover {
   @apply bg-slate-400 dark:bg-slate-600;
+}
+
+/* ============================================
+   PORTFOLIO
+   ============================================ */
+
+:root {
+  --ink: #25103d;
+  --paper: #ffffff;
+  --ground: #dde64a;
+  --surface: var(--ground);
+  --pick-bg: var(--ink);
+  --pick-ink: #ffffff;
+}
+/* Set on <html> by the hero: the color of the project being shown. */
+[data-ground="setargame"] {
+  --ground: #7fe0be;
+}
+[data-ground="satu"] {
+  --ground: #ffb95e;
+}
+[data-ground="solearn"] {
+  --ground: #7cc4ff;
+}
+.dark {
+  --ink: #f1ebf8;
+  --paper: #170a28;
+  --surface: var(--paper);
+  --pick-bg: var(--ground);
+  --pick-ink: #25103d;
+}
+
+/* Blog and AI pages take their accents from these. */
+.portfolio {
+  --accent: 106 27 122;
+  --accent-hover: 79 18 92;
+  --accent-secondary: 106 27 122;
+  --accent-tertiary: 106 27 122;
+}
+.dark .portfolio {
+  --accent: 214 178 255;
+  --accent-hover: 232 210 255;
+  --accent-secondary: 214 178 255;
+  --accent-tertiary: 214 178 255;
+}
+.portfolio :focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 4px;
+}
+
+html:has(.portfolio) {
+  scroll-padding-top: 5.5rem;
+}
+
+.nav-bar {
+  background-color: #25103d;
+  color: #ffffff;
+  line-height: 1.5;
+  clip-path: polygon(
+    0 0,
+    calc(100% - 1.5rem) 0,
+    100% 1.5rem,
+    100% 100%,
+    0 100%
+  );
+}
+.dark .nav-bar {
+  background-color: #321b50;
+}
+.nav-link {
+  display: flex;
+  min-height: 2.75rem;
+  cursor: pointer;
+  align-items: center;
+  padding-inline: 1rem;
+  transition: background-color 0.15s ease;
+}
+.nav-link:hover {
+  background-color: rgb(255 255 255 / 0.16);
+}
+.nav-link.is-active {
+  background-color: var(--ground);
+  color: #25103d;
+}
+/* The bar's cut corner would clip an outer outline. */
+.portfolio .nav-bar :focus-visible {
+  outline-color: #ffffff;
+  outline-offset: -3px;
+}
+.portfolio .nav-bar .is-active:focus-visible {
+  outline-color: #25103d;
+}
+
+.page {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 4.5vw, 4rem);
+}
+
+/* Takes on the active project's color. Dark mode tints the type instead. */
+.surface {
+  background-color: var(--surface);
+  color: var(--ink);
+  transition: background-color 0.35s ease;
+}
+.dark .surface :is(h1, h2) {
+  color: var(--ground);
+  transition: color 0.35s ease;
+}
+
+/* Project color block. Stays bright in both themes, so its ink stays dark. */
+.panel {
+  --ink: #25103d;
+  color: var(--ink);
+}
+
+.link {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.link:hover {
+  text-decoration-thickness: 4px;
+}
+
+/* Headline buttons that switch the project */
+.phrase {
+  padding-inline: 0.12em;
+  border-bottom: 0.08em solid currentColor;
+  line-height: 1.05;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+.phrase:hover,
+.phrase[aria-pressed="true"] {
+  border-color: var(--pick-bg);
+  background-color: var(--pick-bg);
+  color: var(--pick-ink);
+}
+
+/* SIM card: one cut corner */
+.sim {
+  --cut: clamp(2rem, 5vw, 4.5rem);
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--cut)) 0,
+    100% var(--cut),
+    100% 100%,
+    0 100%
+  );
+}
+.sim-lg {
+  --cut: clamp(3rem, 6.5vw, 5.5rem);
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--cut)) 0,
+    100% var(--cut),
+    100% 100%,
+    0 100%
+  );
+}
+/* The tint, cut corner and underline show it is a link before any hover. */
+.post-card {
+  display: block;
+  background-color: color-mix(in srgb, var(--ink) 8%, transparent);
+  padding: clamp(1.25rem, 2.5vw, 2rem);
+  padding-right: clamp(3rem, 7vw, 6rem);
+  transition: background-color 0.15s ease;
+}
+.post-card-title {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+.post-card:hover,
+.post-card:focus-visible {
+  background-color: var(--ground);
+  color: #25103d;
+}
+.post-card:hover .post-card-title {
+  text-decoration-thickness: 4px;
+}
+/* The cut corner would clip an outer outline. */
+.portfolio .post-card:focus-visible {
+  outline-color: #25103d;
+  outline-offset: -5px;
+}
+
+/* Screenshots include the phone frame: round off the corners behind it. */
+.phone {
+  border-radius: 17% / 8.2%;
+}
+
+.swap {
+  animation: swap 0.35s ease-out;
+}
+@keyframes swap {
+  from {
+    transform: translateY(3rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .swap {
+    animation: none;
+  }
+  .surface,
+  .dark .surface :is(h1, h2) {
+    transition: none;
+  }
 }
 
 /* ============================================
@@ -683,6 +895,170 @@ pre[class*="language-"] .line-highlight {
 }
 .code-copy-btn[data-copied="true"] .state-copied {
   display: inline;
+}
+
+/* Blog posts. Scoped, because the hire-me chat also uses .mdx-content. */
+.portfolio .mdx-content {
+  color: inherit;
+  line-height: 1.7;
+}
+.portfolio .mdx-content > * + * {
+  margin-top: 1.25em;
+}
+.portfolio .mdx-content :is(p, li) {
+  font-size: inherit;
+  line-height: inherit;
+}
+.portfolio .mdx-content :is(h2, h3, th) {
+  color: inherit;
+}
+.portfolio .mdx-content :is(h2, h3) {
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.portfolio .mdx-content h2 {
+  margin-top: 2em;
+  font-size: clamp(1.625rem, 2.6vw, 2.25rem);
+}
+.portfolio .mdx-content h3 {
+  margin-top: 1.75em;
+  font-size: clamp(1.25rem, 1.8vw, 1.5rem);
+}
+.portfolio .mdx-content > :is(h2, h3):first-child {
+  margin-top: 0;
+}
+.portfolio .mdx-content a {
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.portfolio .mdx-content code:not(pre code) {
+  border-radius: 0.4rem;
+  background-color: color-mix(in srgb, var(--ink) 10%, transparent);
+  color: inherit;
+  font-size: 0.875em;
+}
+/* Code sits in a text-message bubble: it goes with the SIM card shapes. */
+.portfolio .code-block {
+  --bubble: #25103d;
+  border-radius: 1.5rem;
+  background: var(--bubble);
+  color: #f1ebf8;
+}
+.dark .portfolio .code-block {
+  --bubble: #321b50;
+}
+.portfolio .code-block::after {
+  content: "";
+  position: absolute;
+  top: calc(100% - 1px);
+  left: 2rem;
+  width: 2rem;
+  height: 1.375rem;
+  background: var(--bubble);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+/* Room for the bubble's tail. */
+.portfolio .mdx-content .code-block {
+  margin-bottom: 3.25rem;
+}
+.portfolio .code-block-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 0.75rem 0 1.5rem;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+.portfolio .mdx-content pre[class*="language-"] {
+  margin: 0;
+  border: 0;
+  border-radius: 1.5rem;
+  background: none;
+  padding: 0.75rem 1.5rem 1.625rem;
+}
+.portfolio .code-copy-btn {
+  position: static;
+  min-width: 6rem;
+  min-height: 2.75rem;
+  border: 0;
+  border-radius: 1.375rem;
+  background: #dde64a;
+  padding: 0 1.125rem;
+  color: #25103d;
+  font-size: 0.9375rem;
+  opacity: 1;
+}
+.portfolio .code-copy-btn:hover {
+  background: #ffffff;
+}
+.portfolio .mdx-content .code-copy-btn:focus-visible {
+  outline-color: #ffffff;
+  outline-offset: 2px;
+}
+.portfolio .mdx-content pre:focus-visible {
+  outline-color: #dde64a;
+  outline-offset: -4px;
+}
+/* Syntax colours come from the project grounds. */
+.portfolio .token:is(.comment, .prolog, .doctype, .cdata) {
+  color: #b3a5c8;
+}
+.portfolio .token:is(.punctuation, .operator) {
+  color: #d3c8e2;
+}
+.portfolio .token:is(.atrule, .keyword) {
+  color: #ffb95e;
+}
+.portfolio .token:is(.string, .char, .inserted) {
+  color: #dde64a;
+}
+.portfolio .token:is(.function, .class-name, .tag) {
+  color: #7cc4ff;
+}
+.portfolio
+  .token:is(
+    .property,
+    .attr-name,
+    .builtin,
+    .number,
+    .boolean,
+    .constant,
+    .selector,
+    .variable,
+    .regex
+  ) {
+  color: #7fe0be;
+}
+.portfolio .token.tag > .token.punctuation,
+.portfolio .token.attr-value > .token.punctuation {
+  color: #d3c8e2;
+}
+
+.portfolio .mdx-content .mdx-table-wrapper {
+  overflow-x: auto;
+}
+.portfolio .mdx-content table {
+  border: 0;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.portfolio .mdx-content :is(th, td) {
+  min-width: 10rem;
+  border: 0;
+  background: none;
+  padding: 0.75rem 1.5rem 0.75rem 0;
+  vertical-align: top;
+}
+.portfolio .mdx-content tr {
+  background: none;
+}
+.portfolio .mdx-content :is(thead, tbody tr:not(:last-child)) {
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 25%, transparent);
 }
 
 /* Blog post detail animations (CSS-only, server-safe) */

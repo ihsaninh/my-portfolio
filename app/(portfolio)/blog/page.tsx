@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import Script from "next/script";
-import { FiArrowLeft } from "react-icons/fi";
 
-import BlogListAnimated from "@/src/features/portfolio/components/blog/BlogListAnimated";
+import BlogList from "@/src/features/portfolio/components/blog/BlogList";
 import Pagination from "@/src/features/portfolio/components/blog/Pagination";
+import PageBanner from "@/src/shared/components/PageBanner";
 import ScrollToTop from "@/src/shared/components/ScrollToTop";
 import { BLOG_PAGE_SIZE, SITE_URL } from "@/src/shared/lib/constants";
 import { getAllPostsMeta } from "@/src/shared/lib/mdx";
@@ -34,7 +33,7 @@ export default async function BlogPage({
   const start = (current - 1) * BLOG_PAGE_SIZE;
   const posts = all.slice(start, start + BLOG_PAGE_SIZE);
   return (
-    <section className="container">
+    <>
       <Script
         id="ld-breadcrumb-blog"
         type="application/ld+json"
@@ -48,23 +47,15 @@ export default async function BlogPage({
         }}
       />
       <ScrollToTop />
-      <div className="mb-6 bp-fade-up-050">
-        <Link
-          href="/"
-          className="group inline-flex items-center gap-2 text-sm text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
-        >
-          <FiArrowLeft className="transition-transform duration-200 group-hover:-translate-x-0.5" />
-          <span>Back to Home</span>
-        </Link>
+      <PageBanner title="Things I wrote down">
+        <p className="mt-5 max-w-[34em] text-lg font-medium lg:text-xl">
+          Notes from work, mostly about React and Next.js.
+        </p>
+      </PageBanner>
+      <div className="page py-[clamp(4rem,8vw,7rem)]">
+        <BlogList posts={posts} />
+        <Pagination current={current} totalPages={totalPages} />
       </div>
-      <h1 className="section-title">Blog Posts</h1>
-      <BlogListAnimated posts={posts} />
-      <Pagination
-        current={current}
-        totalPages={totalPages}
-        basePath="/blog"
-        queryParam="page"
-      />
-    </section>
+    </>
   );
 }

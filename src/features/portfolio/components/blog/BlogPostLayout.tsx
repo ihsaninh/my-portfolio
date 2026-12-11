@@ -1,15 +1,19 @@
-import Image from "next/image";
 import Link from "next/link";
-import { FiArrowLeft } from "react-icons/fi";
 
-import { formatDateUTC } from "@/src/shared/lib/utils/date";
+import PageBanner from "@/src/shared/components/PageBanner";
+import type { Heading } from "@/src/shared/lib/mdx/headings";
+
+import PostCard, { type Post } from "./PostCard";
+import PostMeta from "./PostMeta";
+import TableOfContents from "./TableOfContents";
 
 interface Props {
   title: string;
   date?: string;
   tags?: string[];
-  cover?: string;
   readingTime?: string;
+  headings: Heading[];
+  nextPosts: Post[];
   children: React.ReactNode;
 }
 
@@ -17,65 +21,51 @@ export default function BlogPostLayout({
   title,
   date,
   tags,
-  cover,
   readingTime,
+  headings,
+  nextPosts,
   children,
 }: Readonly<Props>) {
   return (
-    <section className="container">
-      <div className="mb-6 bp-fade-up-050">
-        <Link
-          href="/blog"
-          className="group inline-flex items-center gap-2 text-sm text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
-        >
-          <FiArrowLeft className="transition-transform duration-200 group-hover:-translate-x-0.5" />
-          <span>Back to Blog</span>
-        </Link>
-      </div>
+    <>
+      <PageBanner title={title}>
+        <p className="mt-6 font-medium">
+          <PostMeta date={date} readingTime={readingTime} />
+        </p>
+      </PageBanner>
 
-      <header className="flex flex-col gap-3">
-        <h1 className="text-3xl lg:text-5xl font-bold tracking-tight leading-snug text-slate-900 dark:text-white bp-fade-up-100">
-          {title}
-        </h1>
-        <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-4 text-sm text-slate-600 dark:text-white/70 bp-fade-up-150">
-          <p className="flex items-center gap-2">
-            {date ? <time dateTime={date}>{formatDateUTC(date)}</time> : null}
-            {readingTime ? (
-              <>
-                {date ? <span aria-hidden>•</span> : null}
-                <span>{readingTime}</span>
-              </>
-            ) : null}
-          </p>
+      <div className="page grid gap-x-16 py-[clamp(3rem,6vw,5.5rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]">
+        <aside className="hidden lg:-ml-3 lg:block">
+          {headings.length > 1 ? <TableOfContents headings={headings} /> : null}
+        </aside>
+
+        <div className="min-w-0 max-w-[46rem]">
+          <article className="mdx-content">{children}</article>
           {tags?.length ? (
-            <ul className="flex flex-wrap gap-2 mt-1 md:mt-0">
-              {tags.map((t) => (
-                <li
-                  key={t}
-                  className="rounded-full border border-slate-300 bg-slate-100 px-2 py-0.5 text-[10px] text-slate-800 dark:border-white/10 dark:bg-white/10 dark:text-white/85"
-                >
-                  {t}
-                </li>
-              ))}
-            </ul>
+            <p className="mt-12">Filed under {tags.join(", ")}.</p>
           ) : null}
         </div>
-      </header>
+      </div>
 
-      {cover ? (
-        <div className="relative mt-6 w-full h-80 md:h-96 lg:h-[35rem] overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 dark:border-white/10 dark:bg-white/5 bp-scale-in-200">
-          <Image
-            src={cover}
-            alt={title}
-            fill
-            sizes="100vw"
-            className="object-cover"
-            priority
-          />
-        </div>
+      {nextPosts.length > 0 ? (
+        <section className="page pb-[clamp(4rem,8vw,7rem)]">
+          <h2 className="mb-4 text-[1.75rem] leading-tight font-extrabold tracking-[-0.02em]">
+            Read next
+          </h2>
+          <ul className="flex flex-col gap-4">
+            {nextPosts.map((post) => (
+              <li key={post.slug}>
+                <PostCard post={post} headingLevel="h3" />
+              </li>
+            ))}
+          </ul>
+          <p className="mt-5 font-bold">
+            <Link href="/blog" className="link inline-block py-2.5">
+              All posts
+            </Link>
+          </p>
+        </section>
       ) : null}
-
-      <article className="mdx-content mt-8 bp-fade-up-250">{children}</article>
-    </section>
+    </>
   );
 }

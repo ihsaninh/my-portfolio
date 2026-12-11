@@ -3,7 +3,7 @@ import "./globals.css";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Metadata } from "next";
-import { JetBrains_Mono, Outfit } from "next/font/google";
+import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 
 import CopyCodeClient from "@/src/features/portfolio/components/blog/CopyCodeClient";
@@ -11,8 +11,8 @@ import QueryProvider from "@/src/shared/components/providers/QueryProvider";
 import { SITE_AUTHOR, SITE_NAME, SITE_URL } from "@/src/shared/lib/constants";
 import { personJsonLd, websiteJsonLd } from "@/src/shared/lib/seo";
 
-const outfit = Outfit({
-  variable: "--font-outfit",
+const jakarta = Plus_Jakarta_Sans({
+  variable: "--font-jakarta",
   subsets: ["latin"],
 });
 
@@ -59,7 +59,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${outfit.variable} ${jetbrainsMono.variable}`}
+      className={`${jakarta.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
       <head>
@@ -98,12 +98,11 @@ export default function RootLayout({
         <QueryProvider>
           <ThemeProvider
             attribute="class"
-            defaultTheme="dark"
+            defaultTheme="light"
             enableSystem={false}
             disableTransitionOnChange
           >
             <CopyCodeClient />
-            <div aria-hidden className="app-bg" />
             {children}
             <Analytics />
             <SpeedInsights />

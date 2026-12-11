@@ -7,7 +7,12 @@ import remarkGfm from "remark-gfm";
 import { mdxComponents } from "@/mdx-components";
 import BlogPostLayout from "@/src/features/portfolio/components/blog/BlogPostLayout";
 import { SITE_AUTHOR, SITE_URL } from "@/src/shared/lib/constants";
-import { getAllPostSlugs, getPostBySlug } from "@/src/shared/lib/mdx";
+import {
+  getAllPostSlugs,
+  getAllPostsMeta,
+  getPostBySlug,
+} from "@/src/shared/lib/mdx";
+import { getHeadings } from "@/src/shared/lib/mdx/headings";
 import {
   blogPostingJsonLd,
   breadcrumbJsonLd,
@@ -56,13 +61,17 @@ export default async function BlogPostPage({ params }: Params) {
   if (!post) return notFound();
   const { meta, content } = post;
   const components = mdxComponents;
+  const nextPosts = getAllPostsMeta()
+    .filter((p) => p.slug !== slug)
+    .slice(0, 2);
   return (
     <BlogPostLayout
       title={meta.title}
       date={meta.date}
       tags={meta.tags}
-      cover={meta.cover}
       readingTime={meta.readingTime}
+      headings={getHeadings(content)}
+      nextPosts={nextPosts}
     >
       <Script
         id="ld-article"

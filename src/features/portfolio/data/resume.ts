@@ -61,6 +61,7 @@ export const educationData: ResumeData[] = [
   },
 ];
 
+/** Newest first, matching the LinkedIn profile. */
 export const experienceData: ResumeData[] = [
   {
     title: "Frontend Developer",
@@ -68,22 +69,41 @@ export const experienceData: ResumeData[] = [
     startDate: "Oct 2023",
     endDate: "Present",
     descriptions: [
-      "Developed responsive, intuitive, and engaging user interfaces for internal web applications using Next.js and React.",
-      "Collaborated with business units to design and implement features tailored to their needs, ensuring seamless functionality and user satisfaction.",
-      "Partnered with middleware development teams to efficiently integrate front-end components with backend services.",
-      "Proactively identified and resolved technical challenges, driving continuous improvement in application performance and reliability.",
+      "Built and shipped Next.js applications from scratch, setting up the base project architecture and delivering them to production.",
+      "Led a large-scale revamp into a modular, maintainable architecture using agents.md for AI-assisted development, including the AXIS Store revamp shipped to production.",
+      "Led the pre-CCB and CCB process end to end, preparing Method of Procedure (MOP) documents with rollback and verification plans for production deployment.",
+      "Implemented GA4 analytics tracking based on a structured measurement plan, ensuring consistent event and conversion tracking across web applications.",
+      "Worked closely with middleware teams to integrate front-end components with backend services.",
+      "Projects: AXIS Store, Setargame, XLSmart Corporate, XL SATU Selfcare, Prepaid Registrasi Biometric (AWS Amplify FaceLiveness), Axiapp, XL Prioritas.",
     ],
   },
   {
-    title: "Frontend & Mobile Developer",
-    company: "Axiata Digital Labs",
-    startDate: "Sep 2019",
+    title: "Mobile Developer",
+    company: "Self-employed",
+    startDate: "Oct 2025",
+    endDate: "May 2026",
+    descriptions: [
+      "Developed and maintained the Solearn AI mobile app for Android and iOS with React Native (Expo) and TypeScript.",
+      "Integrated the Midtrans payment gateway for payment and subscription workflows.",
+      "Managed Android and iOS build pipelines with Expo EAS Build, and resolved Google Play and App Store review requirements.",
+    ],
+  },
+  {
+    title: "Frontend Developer (Angular)",
+    company: "Axonect",
+    startDate: "Aug 2021",
     endDate: "Aug 2023",
     descriptions: [
-      "Sliced UI designs into applications using Angular CLI and Tailwind CSS.",
-      "Developed mobile applications using React Native technology.",
-      "Seamlessly integrated APIs to fetch and display data from the backend.",
-      "Participated in all scrum ceremonies, including backlog grooming, sprint retrospective, and daily stand-ups.",
+      "Developed the NewXLife, EMR and AKBAR projects using Angular CLI.",
+    ],
+  },
+  {
+    title: "Mobile Developer",
+    company: "Axonect",
+    startDate: "Sep 2019",
+    endDate: "Aug 2021",
+    descriptions: [
+      "Placed at Axiata Digital Services Indonesia to develop the Boost mobile app.",
     ],
   },
   {
@@ -92,9 +112,7 @@ export const experienceData: ResumeData[] = [
     startDate: "Aug 2019",
     endDate: "Present",
     descriptions: [
-      "Worked with various technologies, including React Native for mobile projects and Next.js for web projects.",
-      "Developed new features and improved existing functionalities to enhance user experience and meet project requirements.",
-      "Implemented responsive design principles to ensure seamless user experiences across different devices for both web and mobile projects.",
+      "Worked with React Native for mobile projects and Next.js for web projects.",
     ],
   },
 ];

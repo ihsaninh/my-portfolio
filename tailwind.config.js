@@ -18,7 +18,7 @@ module.exports = {
       xl: "1280px",
     },
     fontFamily: {
-      primary: ["outfit", "monospace"],
+      primary: ["var(--font-jakarta)", "system-ui", "sans-serif"],
     },
     extend: {
       colors: {

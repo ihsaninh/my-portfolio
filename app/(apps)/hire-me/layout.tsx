@@ -44,8 +44,8 @@ export default function HireMeLayout({
           ),
         }}
       />
-      {/* Full-page experience without default layout */}
-      <div className="isolate">{children}</div>
+      {/* Full-page experience, dark in both themes: its background always is */}
+      <div className="dark isolate text-[var(--ink)]">{children}</div>
     </>
   );
 }

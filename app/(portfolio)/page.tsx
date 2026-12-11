@@ -1,17 +1,15 @@
-import BlogSection from "@/src/features/portfolio/components/blog";
-import Home from "@/src/features/portfolio/components/home";
-import ContactSection from "@/src/features/portfolio/components/lazy/ContactSection";
-import SkillsSection from "@/src/features/portfolio/components/lazy/SkillsSection";
-import WorkSection from "@/src/features/portfolio/components/lazy/WorkSection";
+import About from "@/src/features/portfolio/components/home/About";
+import Hero from "@/src/features/portfolio/components/home/Hero";
+import Work from "@/src/features/portfolio/components/home/Work";
+import Writing from "@/src/features/portfolio/components/home/Writing";
 
 export default function IndexPage() {
   return (
     <>
-      <Home />
-      <SkillsSection />
-      <WorkSection />
-      <BlogSection />
-      <ContactSection />
+      <Hero />
+      <Work />
+      <About />
+      <Writing />
     </>
   );
 }

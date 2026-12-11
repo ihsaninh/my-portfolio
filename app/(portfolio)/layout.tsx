@@ -1,4 +1,4 @@
-import FooterGuard from "@/src/shared/components/FooterGuard";
+import Footer from "@/src/shared/components/Footer";
 import Header from "@/src/shared/components/Header";
 
 interface PortfolioLayoutProps {
@@ -7,10 +7,10 @@ interface PortfolioLayoutProps {
 
 export default function PortfolioLayout({ children }: PortfolioLayoutProps) {
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="portfolio flex min-h-screen flex-col">
       <Header />
-      <main className="py-8 mt-0 lg:mt-8">{children}</main>
-      <FooterGuard />
+      <main className="flex-1 text-base leading-relaxed lg:text-lg lg:leading-relaxed">{children}</main>
+      <Footer />
     </div>
   );
 }
