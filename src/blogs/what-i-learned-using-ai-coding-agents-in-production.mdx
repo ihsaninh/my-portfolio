@@ -1,0 +1,82 @@
+---
+title: "What I Learned Using AI Coding Agents on a Real Production Frontend"
+date: 2026-12-12
+excerpt: "AI coding agents are genuinely useful in production work, but only when the workflow around them is strict: clear context, small diffs, visible steps, and verification before anything ships."
+tags: ["AI Agents", "Claude Code", "Kiro", "OpenCode", "Frontend", "Developer Workflow"]
+description: "Practical lessons from using AI coding agents like Kiro, OpenCode, and Claude Code on real production frontend work: context files, small changes, diff review, and verification habits that keep the codebase safe."
+cover: /images/blog/what-i-learned-using-ai-coding-agents-in-production.svg
+---
+
+I use AI coding agents in my daily work as a frontend and mobile engineer. Kiro has been my main tool, OpenCode is my backup, and I have also spent time with Claude Code, Cursor, Codex, and Antigravity. Claude Code impressed me the most in a recent trial, but the honest lesson is not really about which tool wins.
+
+The tool matters less than the workflow around it. On a real production codebase, an agent that writes code quickly but changes too much, hides its steps, or skips verification is not helping. It is creating review work. These are the habits that made agents genuinely useful for me.
+
+## Start With Context, Not a Clever Prompt
+
+The biggest quality jump did not come from a smarter prompt. It came from giving the agent durable context about the repository: how the project is structured, which patterns to follow, which commands to run, and what never to touch without asking.
+
+A short `AGENTS.md` in the repo root does most of that work:
+
+```markdown
+# AGENTS.md
+
+## Rules
+- Follow the existing patterns in this codebase before inventing new ones.
+- Keep changes as small as possible. Do not refactor unrelated code.
+- Do not add a new dependency without asking first.
+- Explain which files you are reading and what you are checking as you work.
+- Before saying you are done, run the project's typecheck and lint.
+- Never commit, push, or merge without my explicit approval.
+```
+
+Without that file, every session starts from zero and the agent guesses. With it, the agent behaves like a new teammate who actually read the onboarding doc.
+
+## Ask for the Smallest Change That Solves the Problem
+
+Agents love to be helpful, and helpful often means extra. A small bug fix can turn into a refactor, a new helper, and a dependency you never asked for. In production code, every extra line is extra review surface and extra risk.
+
+So I explicitly ask for the smallest change that solves the problem, reusing helpers and patterns that already exist. If the agent thinks a bigger change is justified, it can propose it, but it does not get to do it silently. This one instruction has saved me more review time than any model upgrade.
+
+## Make the Agent Show Its Work
+
+A chat interface does not show an agent's steps the way an IDE agent does. If I only see the final diff, I cannot tell whether the agent understood the problem or just got lucky.
+
+I ask the agent to narrate as it goes: which file it is reading, what it is checking, and why. That sounds minor, but it changes the dynamic completely. I can catch a wrong assumption early, before it becomes fifty lines of code built on top of it. It also makes debugging sessions much better, because I can see whether the agent is testing a hypothesis or just guessing.
+
+## "Done" Means Verified, Not Generated
+
+An agent saying "done" only means it finished generating text. It does not mean the code compiles, passes lint, or actually fixes the bug.
+
+My rule is simple: the agent runs the project's own checks before reporting back. Typecheck, lint, tests if they exist, and a build when the change is risky. Then I still click through the affected flow myself. Agents are good at writing code that looks right. Only running it tells you whether it is right.
+
+This is also where I draw a hard line on responsibility. The agent can prepare a change, but merging and deploying are my decisions. I read the final diff the same way I would review a teammate's merge request, because once it ships, it is my name on it, not the model's.
+
+## Know Where Agents Help, and Where They Do Not
+
+After months of daily use, the pattern is fairly clear.
+
+Agents help most with:
+
+- **Boilerplate and repetitive edits** across many files, where consistency matters more than creativity.
+- **First-pass debugging**, when I want hypotheses and a systematic way to narrow down a bug.
+- **Exploring an unfamiliar codebase**, summarizing how a feature is wired together before I change it.
+- **Reviewing my own diff** before I open a merge request, catching the obvious mistakes early.
+
+Agents help least with:
+
+- **Ambiguous product decisions.** If the requirement itself is unclear, the agent will confidently build one interpretation of it.
+- **Anything involving secrets or sensitive code.** I am careful about what I paste into any tool, especially free tiers.
+- **Judgment calls about risk.** Whether a change is safe to ship before a release is a human call, every time.
+
+## The Checklist I Actually Use
+
+Before I let an agent touch production code, the setup looks like this:
+
+1. The repo has an `AGENTS.md` with the rules that matter.
+2. The task is scoped to the smallest change that solves the problem.
+3. The agent narrates its steps so I can steer early.
+4. Typecheck, lint, and tests run before anyone says "done".
+5. I review the diff like a teammate's merge request.
+6. I merge and deploy. The agent never does.
+
+None of this is glamorous, and that is exactly the point. AI coding agents are not a shortcut around engineering discipline. They are a multiplier on whatever discipline you already have. With clear context, small diffs, and real verification, they make production work faster. Without those things, they just make mistakes at higher speed.
