@@ -11,21 +11,23 @@ Some context first, because the "why" shapes everything else. Our company runs s
 
 The consolidation project replaces all of that with a single middleware platform written in Go, shared by every storefront. Each website gets its own module inside it, so a team only touches its own module, while the platform underneath is common. And instead of one all-in-one service, the platform is split per domain: auth, content, transaction, payment, util, plus a CMS. Which means integration stopped being "one base URL" and became "one base URL per service".
 
+One clarification, because the terminology matters: our frontends never talk to the core backend systems directly. Everything goes through the middleware first, and the middleware talks to the real backends behind it. So this migration was not a backend replacement. It was swapping the layer in the middle, while the systems behind it stayed where they were.
+
 My storefront was one of the frontends that had to move. It had to support both worlds at once, legacy middleware and the consolidated platform, with instant rollback, and customers had to notice nothing.
 
 Names are changed. The code patterns are real, simplified.
 
-![Dual-mode migration flow: storefront pages call a switcher and adapter layer, a remote flag routes to the new microservices or the legacy middleware, reads fall back while payments never do, and every transaction is locked to the backend that created it](/images/blog/middleware-migration-dual-mode-flow.svg)
+![Dual-mode migration flow: storefront pages call a switcher and adapter layer, a remote flag routes to the new microservices or the legacy middleware, reads fall back while payments never do, and every transaction is locked to the middleware that created it](/images/blog/middleware-migration-dual-mode-flow.svg)
 
-## Rule 1: Pages Don't Know Which Backend Answered
+## Rule 1: Pages Don't Know Which Middleware Answered
 
 Every product flow got a switcher service with the exact same signature and return type as the legacy one. An adapter normalizes the new envelope and error codes into the legacy shape, so zero UI code changed.
 
 ```ts
 // services/switcher.ts (simplified)
 export async function getCatalog(): Promise<ICatalogResponse> {
-  if (await isNewBackendEnabled()) {
-    const res = await callNewBackend("/content/catalog");
+  if (await isNewMiddlewareEnabled()) {
+    const res = await callNewMiddleware("/content/catalog");
     return adaptToLegacyShape(res); // unwrap envelope, map error codes
   }
   return legacy.getCatalog();
@@ -41,7 +43,7 @@ Dual mode is driven by a remote config flag, cached on the server and prewarmed 
 ```ts
 let lastKnown: boolean | null = null;
 
-export async function isNewBackendEnabled(): Promise<boolean> {
+export async function isNewMiddlewareEnabled(): Promise<boolean> {
   try {
     lastKnown = await fetchRemoteFlag(); // short cache, stale-if-error
   } catch {
@@ -60,32 +62,32 @@ This is the rule that matters most, and the one an unsupervised agent would brea
 ```ts
 // Read-only: catalog, coverage, available numbers
 const data = await readWithFallback(
-  () => callNewBackend("/content/coverage"),
+  () => callNewMiddleware("/content/coverage"),
   () => legacy.getCoverage(),
 );
 
 // State-changing: order creation, payment
-const order = await callNewBackend("/transaction/orders");
-// No fallback here. Ever. A retry on the other backend
+const order = await callNewMiddleware("/transaction/orders");
+// No fallback here. Ever. A retry on the other middleware
 // is how you get duplicate orders and double charges.
 ```
 
 One safe exception: if a brand-new transaction is rejected at the proxy gate before reaching upstream (flag off), it reroutes to legacy transparently. Nothing was created yet, so nothing can duplicate. And the gate only blocks *new* transactions. In-flight payments and status checks are never blocked.
 
-## Rule 4: Transactions Are Locked to Their Backend
+## Rule 4: Transactions Are Locked to Their Middleware
 
-Checkout sessions are backend-specific. A session created on legacy does not exist on the new services. So we remember which mode created each transaction and session, and lock the whole flow to it.
+Checkout sessions are middleware-specific. A session created on legacy does not exist on the new services. So we remember which mode created each transaction and session, and lock the whole flow to it.
 
 ```ts
 rememberTransactionMode(orderId, mode); // at creation time
 
 // Later: payment, status polling, timeout release
 const mode = getTransactionMode(orderId);
-const client = mode === "new" ? newBackend : legacy;
+const client = mode === "new" ? newMiddleware : legacy;
 await client.getOrderStatus(orderId);
 ```
 
-We learned this from a real bug: a request routed to the new backend carrying a legacy session, answered with a not-found error that looked like a data problem. It was a routing problem. The agent proposed fixes inside the handlers. The cause was one level up, architectural. Agents debug the code in front of them; deciding which level the bug lives at is still the human's job.
+We learned this from a real bug: a request routed to the new middleware carrying a legacy session, answered with a not-found error that looked like a data problem. It was a routing problem. The agent proposed fixes inside the handlers. The cause was one level up, architectural. Agents debug the code in front of them; deciding which level the bug lives at is still the human's job.
 
 ## Auth: Handshake, Mutex, One Careful Retry
 
@@ -117,7 +119,7 @@ const ALLOWED_ROUTES: Record<string, string[]> = {
 
 Some flows need dedicated backend-for-frontend routes. Order status means calling the transaction service, then encrypting a sensitive identifier server-side before it reaches the browser. Releasing an expired reserved number is a four-step server orchestration: check payment, evaluate expiry against the *server* clock, decrypt identifiers, release.
 
-Here the agent's best trick was attacking its own code: what happens on timeout, malformed response, both backends down? That adversarial pass caught cases I had not thought of. It is becoming my favorite use for these tools.
+Here the agent's best trick was attacking its own code: what happens on timeout, malformed response, both middlewares down? That adversarial pass caught cases I had not thought of. It is becoming my favorite use for these tools.
 
 ## Content Moved Too
 
