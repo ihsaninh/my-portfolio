@@ -58,6 +58,9 @@ export function blogPostingJsonLd(params: {
   datePublished: string;
   dateModified?: string;
   authorName: string;
+  authorUrl?: string;
+  sameAs?: string[];
+  keywords?: string[];
   pageUrl: string;
 }) {
   const {
@@ -68,17 +71,30 @@ export function blogPostingJsonLd(params: {
     datePublished,
     dateModified,
     authorName,
+    authorUrl,
+    sameAs,
+    keywords,
     pageUrl,
   } = params;
+  const author = {
+    "@type": "Person",
+    name: authorName,
+    ...(authorUrl ? { url: authorUrl } : {}),
+    ...(sameAs?.length ? { sameAs } : {}),
+  };
   return {
     "@context": "https://schema.org",
     "@type": "BlogPosting",
     headline: title,
     description: description || excerpt,
+    url: pageUrl,
+    inLanguage: "en",
     ...(image ? { image: [image] } : {}),
     datePublished,
     dateModified: dateModified || datePublished,
-    author: { "@type": "Person", name: authorName },
+    author,
+    publisher: author,
+    ...(keywords?.length ? { keywords: keywords.join(", ") } : {}),
     mainEntityOfPage: {
       "@type": "WebPage",
       "@id": pageUrl,

@@ -49,11 +49,18 @@ export default async function BlogPage({
       <ScrollToTop />
       <PageBanner title="Things I wrote down">
         <p className="mt-5 max-w-[34em] text-lg font-medium lg:text-xl">
-          Notes from work, mostly about React and Next.js.
+          Notes from work on React, Next.js, React Native and the AI tools I
+          use to build with them.
+        </p>
+        <p className="mt-4 flex flex-wrap gap-x-6 font-bold">
+          <span className="py-2.5">{all.length} posts so far</span>
+          <a href="/feed.xml" className="link inline-block py-2.5">
+            Follow with RSS
+          </a>
         </p>
       </PageBanner>
       <div className="page py-[clamp(4rem,8vw,7rem)]">
-        <BlogList posts={posts} />
+        <BlogList posts={posts} featureFirst={current === 1} />
         <Pagination current={current} totalPages={totalPages} />
       </div>
     </>

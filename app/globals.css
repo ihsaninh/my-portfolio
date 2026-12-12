@@ -255,6 +255,40 @@ html:has(.portfolio) {
   outline-offset: -5px;
 }
 
+/* The newest post: ink card, title in the page's current ground colour. */
+.featured-post {
+  background-color: #25103d;
+  color: #f4effa;
+  padding: clamp(1.5rem, 4vw, 3.25rem);
+  padding-right: clamp(3.5rem, 9vw, 7rem);
+}
+.dark .featured-post {
+  background-color: #321b50;
+}
+.featured-post-title {
+  color: var(--ground);
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 7px;
+  transition: color 0.3s ease;
+}
+.featured-post:hover .featured-post-title {
+  text-decoration-thickness: 6px;
+}
+.featured-post-tag {
+  border: 2px solid color-mix(in srgb, #f4effa 45%, transparent);
+  padding: 0.125rem 0.625rem;
+}
+.portfolio .featured-post:focus-visible {
+  outline: 3px solid var(--ground);
+  outline-offset: -8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .featured-post-title {
+    transition: none;
+  }
+}
+
 /* Screenshots include the phone frame: round off the corners behind it. */
 .phone {
   border-radius: 17% / 8.2%;

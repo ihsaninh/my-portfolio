@@ -105,24 +105,22 @@ export default function Work() {
             </div>
           </article>
         </div>
-      </div>
 
-      <article className="panel mt-[clamp(4rem,8vw,7rem)] bg-[#ffb95e] py-[clamp(2.5rem,6vw,5.5rem)]">
-        <div className="page grid items-center gap-x-14 gap-y-8 md:grid-cols-[2.2fr_1fr]">
+        <article className="panel sim-lg mt-[clamp(4rem,8vw,7rem)] grid items-center gap-x-14 gap-y-8 bg-[#ffb95e] p-[clamp(1.5rem,5vw,4.5rem)] md:grid-cols-[2.2fr_1fr]">
           <Image
             {...satu.screens[0]}
             alt={satu.screens[0].alt}
-            sizes="(min-width: 768px) 62vw, 100vw"
+            sizes="(min-width: 768px) 55vw, 100vw"
             className="sim h-auto w-full"
           />
-          <div>
+          <div className="md:pr-[clamp(0rem,4vw,3rem)]">
             <h3 className="mb-3 text-[clamp(2rem,4vw,3.5rem)] leading-[1.05] font-extrabold tracking-[-0.035em]">
               {satu.title}
             </h3>
             <Details project={satu} />
           </div>
-        </div>
-      </article>
+        </article>
+      </div>
 
       <div className="page grid gap-x-16 gap-y-6 pt-[clamp(4rem,8vw,7rem)] md:grid-cols-[1fr_3fr]">
         <h3 className="text-[1.75rem] leading-tight font-extrabold tracking-[-0.02em]">

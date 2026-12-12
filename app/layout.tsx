@@ -34,7 +34,10 @@ export const metadata: Metadata = {
     "Next.js Developer",
     "Web Developer Portfolio",
   ],
-  alternates: { canonical: "/" },
+  alternates: {
+    canonical: "/",
+    types: { "application/rss+xml": `${SITE_URL}/feed.xml` },
+  },
   openGraph: {
     title: "Ihsan Nurul Habib - Frontend Developer",
     description:

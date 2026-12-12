@@ -6,11 +6,12 @@ import remarkGfm from "remark-gfm";
 
 import { mdxComponents } from "@/mdx-components";
 import BlogPostLayout from "@/src/features/portfolio/components/blog/BlogPostLayout";
+import { socials } from "@/src/features/portfolio/data/socials";
 import { SITE_AUTHOR, SITE_URL } from "@/src/shared/lib/constants";
 import {
   getAllPostSlugs,
-  getAllPostsMeta,
   getPostBySlug,
+  getRelatedPosts,
 } from "@/src/shared/lib/mdx";
 import { getHeadings } from "@/src/shared/lib/mdx/headings";
 import {
@@ -19,6 +20,7 @@ import {
   buildPostOpenGraph,
   buildTwitterCard,
 } from "@/src/shared/lib/seo";
+import { postImagePath } from "@/src/shared/lib/seo/post-image";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -36,14 +38,15 @@ export async function generateMetadata({ params }: Params) {
     title: meta.title,
     description: meta.description || meta.excerpt,
     url,
-    cover: meta.cover,
+    cover: postImagePath(slug),
+    coverAlt: `${meta.title}, by ${SITE_AUTHOR}`,
     origin: SITE_URL,
     published: meta.date,
   });
   const twitter = buildTwitterCard({
     title: meta.title,
     description: meta.description || meta.excerpt,
-    cover: meta.cover,
+    cover: postImagePath(slug),
     origin: SITE_URL,
   });
   return {
@@ -61,9 +64,7 @@ export default async function BlogPostPage({ params }: Params) {
   if (!post) return notFound();
   const { meta, content } = post;
   const components = mdxComponents;
-  const nextPosts = getAllPostsMeta()
-    .filter((p) => p.slug !== slug)
-    .slice(0, 2);
+  const nextPosts = getRelatedPosts(slug, 2);
   return (
     <BlogPostLayout
       title={meta.title}
@@ -82,9 +83,14 @@ export default async function BlogPostPage({ params }: Params) {
               title: meta.title,
               description: meta.description,
               excerpt: meta.excerpt,
-              image: meta.cover,
+              image: `${SITE_URL}${postImagePath(slug)}`,
               datePublished: meta.date,
               authorName: SITE_AUTHOR,
+              authorUrl: SITE_URL,
+              sameAs: socials
+                .filter((social) => social.link.startsWith("https://"))
+                .map((social) => social.link),
+              keywords: meta.tags,
               pageUrl: `${SITE_URL}/blog/${slug}`,
             }),
           ),

@@ -4,7 +4,7 @@ export type ArticleOpenGraph = Omit<
   Extract<NonNullable<Metadata["openGraph"]>, { type: "article" }>,
   "images"
 > & {
-  images?: { url: string }[];
+  images?: { url: string; width?: number; height?: number; alt?: string }[];
 };
 
 export function ensureAbsoluteUrl(input: string, origin: string): string {
@@ -19,6 +19,7 @@ export function buildPostOpenGraph(params: {
   description?: string;
   url: string;
   cover?: string;
+  coverAlt?: string;
   origin: string;
   authorName?: string;
   published: string;
@@ -29,6 +30,7 @@ export function buildPostOpenGraph(params: {
     description,
     url,
     cover,
+    coverAlt,
     origin,
     authorName = "Ihsan Nurul Habib",
     published,
@@ -43,7 +45,9 @@ export function buildPostOpenGraph(params: {
     publishedTime: published,
     modifiedTime: modified || published,
     authors: [authorName],
-    images: coverAbs ? [{ url: coverAbs }] : undefined,
+    images: coverAbs
+      ? [{ url: coverAbs, width: 1200, height: 630, alt: coverAlt }]
+      : undefined,
   };
 }
 

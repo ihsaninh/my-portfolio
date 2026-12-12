@@ -1,11 +1,12 @@
 import Link from "next/link";
 
+import { NavLinks } from "@/src/features/portfolio/data/navLinks";
 import { socials } from "@/src/features/portfolio/data/socials";
 
 export default function Footer() {
   return (
     <footer id="contact" className="surface leading-relaxed">
-      <div className="page pt-[clamp(3.5rem,8vw,7.5rem)] pb-12">
+      <div className="page pt-[clamp(3.5rem,8vw,7.5rem)] pb-8">
         <h2 className="text-[clamp(2.25rem,6.4vw,5.75rem)] leading-[1.05] font-extrabold tracking-[-0.04em]">
           Need a screen made?
         </h2>
@@ -42,6 +43,22 @@ export default function Footer() {
             AI experiments
           </Link>
         </nav>
+
+        <div className="mt-12 flex flex-col gap-x-10 gap-y-2 border-t-2 border-current/20 pt-6 text-base md:flex-row md:items-center md:justify-between">
+          <p className="font-bold">
+            &copy; {new Date().getFullYear()} Ihsan Nurul Habib
+          </p>
+          <nav aria-label="Site" className="flex flex-wrap gap-x-6">
+            {NavLinks.filter((item) => item.name !== "Contact").map((item) => (
+              <Link key={item.href} href={item.href} className="link py-2.5">
+                {item.name}
+              </Link>
+            ))}
+            <a href="/feed.xml" className="link py-2.5">
+              RSS feed
+            </a>
+          </nav>
+        </div>
       </div>
     </footer>
   );
