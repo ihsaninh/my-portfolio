@@ -7,7 +7,11 @@ description: "Code-first case study of a production middleware migration: switch
 cover: /images/blog/migrating-a-production-frontend-to-a-new-middleware-with-an-ai-agent.svg
 ---
 
-Our storefront used to talk to one monolithic middleware. Then the backend split into microservices: auth, content, transaction, payment, util, plus a CMS. The frontend had to support both worlds at once, with instant rollback, and customers had to notice nothing.
+Some context first, because the "why" shapes everything else. Our company runs several storefront websites, and historically each one had its own middleware, built by different teams, in different languages, some Node.js, some Go. Every middleware was one repo containing everything: auth, products, content, transactions, payments.
+
+The consolidation project replaces all of that with a single middleware platform written in Go, shared by every storefront. Each website gets its own module inside it, so a team only touches its own module, while the platform underneath is common. And instead of one all-in-one service, the platform is split per domain: auth, content, transaction, payment, util, plus a CMS. Which means integration stopped being "one base URL" and became "one base URL per service".
+
+My storefront was one of the frontends that had to move. It had to support both worlds at once, legacy middleware and the consolidated platform, with instant rollback, and customers had to notice nothing.
 
 Names are changed. The code patterns are real, simplified.
 
