@@ -1,104 +1,143 @@
 ---
 title: "Migrating a Production Frontend to a New Middleware With an AI Agent"
 date: 2026-12-12
-excerpt: "A case study in moving a live e-commerce frontend from a monolithic middleware to per-service microservices, with both running side by side, and where an AI coding agent helped or got in the way."
+excerpt: "Dual-mode routing, an adapter layer, and one hard rule: reads may fall back, payments never do. A code-first case study from a live e-commerce frontend."
 tags: ["AI Agents", "Case Study", "Frontend", "Migration", "Developer Workflow"]
-description: "How I used an AI coding agent during a production middleware migration: dual-mode routing, an adapter layer, fallback rules that respect payments, session locking, and verification habits."
+description: "Code-first case study of a production middleware migration: switcher services, response adapters, fallback policy, transaction locking, and where an AI coding agent actually helped."
 cover: /images/blog/migrating-a-production-frontend-to-a-new-middleware-with-an-ai-agent.svg
 ---
 
-Most AI agent demos start from an empty folder. My daily work does not. This is a case study from the opposite end: a live e-commerce frontend, real customers paying through it, and a backend migration that had to happen underneath without the store ever going down.
+Our storefront used to talk to one monolithic middleware. Then the backend split into microservices: auth, content, transaction, payment, util, plus a CMS. The frontend had to support both worlds at once, with instant rollback, and customers had to notice nothing.
 
-Names and internal details are changed or left out. The engineering problems are exactly as they were.
-
-## The Problem: One Monolith Becomes Many Services
-
-The frontend I work on used to talk to a single monolithic middleware for everything that matters: catalog, checkout sessions, orders, payments, order status. The company decided to split that middleware into per-service microservices, auth, content, transaction, payment, and utility services, plus a new CMS for catalog and page content.
-
-That sounds clean on a slide. In practice the frontend had to speak to both worlds at once during the transition: the legacy middleware production already trusted, and the new services still proving themselves. Different response envelopes, different error codes, different authentication, different session behavior. And the switch had to be reversible, because nobody wants to discover a problem at peak traffic with no way back.
-
-Four principles shaped the whole design:
-
-- **Zero breaking changes in the UI.** Pages should not care which backend answered.
-- **Dual mode behind a remote flag.** Traffic moves gradually, rollback is a config change, not a deploy.
-- **Fallback rules depend on the operation.** Reads may fall back. Payments may not.
-- **Transactions are locked to their backend.** Once an order starts somewhere, it finishes there.
+Names are changed. The code patterns are real, simplified.
 
 ![Dual-mode migration flow: storefront pages call a switcher and adapter layer, a remote flag routes to the new microservices or the legacy middleware, reads fall back while payments never do, and every transaction is locked to the backend that created it](/images/blog/middleware-migration-dual-mode-flow.svg)
 
-## Where the Agent Earned Its Keep: Mapping the Old World
+## Rule 1: Pages Don't Know Which Backend Answered
 
-The first job was not writing code. It was answering a boring question precisely: where does the frontend actually call the middleware, and what does each call assume about the response?
+Every product flow got a switcher service with the exact same signature and return type as the legacy one. An adapter normalizes the new envelope and error codes into the legacy shape, so zero UI code changed.
 
-This is where an AI coding agent is genuinely strong. I had it trace the service layer, list every call site, and summarize what each page expected back: which fields, which error shapes, which codes triggered which UI states. Hours of grep and note-taking became a map I could review and correct.
+```ts
+// services/switcher.ts (simplified)
+export async function getCatalog(): Promise<ICatalogResponse> {
+  if (await isNewBackendEnabled()) {
+    const res = await callNewBackend("/content/catalog");
+    return adaptToLegacyShape(res); // unwrap envelope, map error codes
+  }
+  return legacy.getCatalog();
+}
+```
 
-The important part is that I reviewed it. The map was mostly right and wrong in a few interesting places, usually where behavior lived in a fallback branch nobody reads anymore. Catching those in a summary is cheap. Catching them in production is not.
+The AI agent wrote most of these mappings. Mechanical, verifiable, boring. Perfect agent work. I decided the mapping rules, especially which legacy error each new failure becomes, because that decides what message the customer sees.
 
-## The Adapter: One Dialect for the Pages
+## Rule 2: The Flag Defaults to Legacy, Always
 
-The design decision was deliberately conservative: a switcher layer per product flow, keeping the exact same function signatures and return types as the legacy services, with an adapter that normalizes the new services' responses into the legacy shape.
+Dual mode is driven by a remote config flag, cached on the server and prewarmed at startup. If the config service dies, we keep the last known value. If there is no value yet, legacy wins.
 
-The new backend wrapped responses in its own envelope and used its own error codes. Instead of teaching every page a second language, the adapter unwrapped the envelope and mapped new error codes to the legacy codes the pages already handled. Existing error UI, messages, and retry logic kept working untouched.
+```ts
+let lastKnown: boolean | null = null;
 
-The agent wrote most of the repetitive parts: field mappings, envelope unwrapping, the error table. That is exactly the code agents are good at, mechanical and verifiable. My job was deciding the mapping rules and the edge cases the agent could not know, like which legacy error a particular new failure should become so the customer sees the right message instead of a generic one.
+export async function isNewBackendEnabled(): Promise<boolean> {
+  try {
+    lastKnown = await fetchRemoteFlag(); // short cache, stale-if-error
+  } catch {
+    // keep lastKnown, never guess "new"
+  }
+  return lastKnown ?? false;
+}
+```
 
-## The Flag: Remote Config With a Memory
+A migration switch that defaults to the new system when its own control plane is down is not a switch. It is a trap.
 
-Dual mode was driven by a remote config flag, read on the server, cached briefly, and prewarmed at server start so the first request never pays for it. If the config service itself failed, the app kept using the last known value, and if there was no value yet, it defaulted to legacy. A migration switch that defaults to the new system when its own control plane is down is not a switch, it is a trap.
+## Rule 3: Reads Fall Back. Payments Never Do.
 
-The flag also exposed itself to the client through a small endpoint, because the browser sometimes needs to know which world it is in. Boring details, but they are what make a gradual rollout actually gradual.
+This is the rule that matters most, and the one an unsupervised agent would break in the name of resilience.
 
-## Fallback: Reads Yes, Payments Never
+```ts
+// Read-only: catalog, coverage, available numbers
+const data = await readWithFallback(
+  () => callNewBackend("/content/coverage"),
+  () => legacy.getCoverage(),
+);
 
-This was the rule I cared about most, and the one an agent left alone would probably get wrong in the name of resilience.
+// State-changing: order creation, payment
+const order = await callNewBackend("/transaction/orders");
+// No fallback here. Ever. A retry on the other backend
+// is how you get duplicate orders and double charges.
+```
 
-Read-only requests, catalog, coverage lists, available numbers, use automatic fallback: if the new backend fails, times out, or returns empty data, quietly ask the legacy one. The customer never notices.
+One safe exception: if a brand-new transaction is rejected at the proxy gate before reaching upstream (flag off), it reroutes to legacy transparently. Nothing was created yet, so nothing can duplicate. And the gate only blocks *new* transactions. In-flight payments and status checks are never blocked.
 
-State-changing requests are the opposite. Creating an order or a payment must never fall back automatically once the transaction may have started, because a retry against the other backend is how you get duplicate orders and double charges. The one safe exception: if a brand-new transaction is rejected at the proxy gate before it ever reaches upstream, because the migration flag is off, it can be transparently rerouted to legacy. Nothing was created yet, so nothing can be duplicated.
+## Rule 4: Transactions Are Locked to Their Backend
 
-That gate had its own subtlety. It blocks only the creation of new transactions. In-flight ones, payment, order status, releasing a reserved number, are never blocked, because a locked transaction must always be allowed to finish.
+Checkout sessions are backend-specific. A session created on legacy does not exist on the new services. So we remember which mode created each transaction and session, and lock the whole flow to it.
 
-## Sessions: The Bug That Teaches You
+```ts
+rememberTransactionMode(orderId, mode); // at creation time
 
-Checkout sessions are backend-specific. A session created on the legacy middleware does not exist on the new one, and the other way around. If the flag flips mid-checkout, or the customer returns later, follow-up requests must go back to the backend that created the session.
+// Later: payment, status polling, timeout release
+const mode = getTransactionMode(orderId);
+const client = mode === "new" ? newBackend : legacy;
+await client.getOrderStatus(orderId);
+```
 
-So the frontend remembers, per transaction and per session, which mode created it, and locks the whole flow to that mode: payment, status polling, order checks, timeout release. Simple in hindsight. It only became obvious after hitting the failure mode, a request routed to the new backend carrying a legacy session, answered with a not-found error that looked like a data problem and was actually a routing problem.
+We learned this from a real bug: a request routed to the new backend carrying a legacy session, answered with a not-found error that looked like a data problem. It was a routing problem. The agent proposed fixes inside the handlers. The cause was one level up, architectural. Agents debug the code in front of them; deciding which level the bug lives at is still the human's job.
 
-This is where the agent needed the most supervision. Given the symptom, it proposed fixes inside the request handlers. The cause was architectural, one level up. Agents debug the code in front of them. Deciding which level the bug lives at is still the human's job.
+## Auth: Handshake, Mutex, One Careful Retry
 
-## Auth: A Handshake, a Mutex, and a Careful Retry
+Legacy used a static header. The new services want a signed handshake that returns a rotating bearer token, cached server-side. Three details keep it safe:
 
-The legacy middleware used a static auth header. The new services wanted a signed handshake: the frontend server signs a request, receives a rotating bearer token, caches it, and refreshes it when it expires.
+```ts
+let inflight: Promise<string> | null = null;
 
-Three details made this safe. First, token refresh is deduplicated with a single in-flight promise, so fifty concurrent requests with an expired token trigger one handshake, not fifty. Second, if a read request gets a 401, the token is cleared and the handshake retried exactly once. Third, write requests are never retried automatically, for the same duplicate-order reason as the fallback rule. Resilience patterns have to know which operations are idempotent, and that knowledge is a human decision.
+export function getToken(): Promise<string> {
+  if (cachedToken && !isExpired(cachedToken)) return Promise.resolve(cachedToken);
+  // 50 concurrent requests, 1 handshake
+  inflight ??= handshake().finally(() => (inflight = null));
+  return inflight;
+}
+```
 
-All of this lives server-side. The browser never sees the signing secret or the upstream tokens. The frontend's own API routes act as a proxy with a declarative allowlist: every route that may pass through is registered with its allowed methods, and dynamic parameters are validated with a strict pattern so the proxy cannot be turned into an open door.
+Plus: a 401 on a *read* clears the token and retries the handshake exactly once. Writes are never retried automatically. Same duplicate-order logic as Rule 3.
 
-## The BFF Routes: When a Proxy Is Not Enough
+Everything runs server-side. The browser never sees the signing secret. Our API routes proxy upstream calls through a declarative allowlist, so the proxy cannot become an open door:
 
-Some flows could not be simple proxy calls. Checking an order status meant calling the transaction service and then encrypting a sensitive identifier server-side before returning it to the browser, because the encryption key must never reach the client. Releasing an expired reserved number meant orchestrating four steps on the server: check payment status, evaluate expiry against the server clock rather than trusting the client's, decrypt identifiers, then release the number.
+```ts
+const ALLOWED_ROUTES: Record<string, string[]> = {
+  "/auth/checkout-sessions": ["POST"],
+  "/cms/how-to-pay/:paymentCode": ["GET"], // :param validated by strict regex
+};
+```
 
-These became dedicated backend-for-frontend routes, each existing for a stated reason. The agent was useful here for scaffolding the orchestration and enumerating failure modes against its own code. What happens on timeout, on a malformed response, on both backends being down? That adversarial pass caught cases I had not thought of, and it is becoming my favorite use for these tools.
+## When a Proxy Is Not Enough
+
+Some flows need dedicated backend-for-frontend routes. Order status means calling the transaction service, then encrypting a sensitive identifier server-side before it reaches the browser. Releasing an expired reserved number is a four-step server orchestration: check payment, evaluate expiry against the *server* clock, decrypt identifiers, release.
+
+Here the agent's best trick was attacking its own code: what happens on timeout, malformed response, both backends down? That adversarial pass caught cases I had not thought of. It is becoming my favorite use for these tools.
 
 ## Content Moved Too
 
-The migration was not only transactional. The package catalog stopped being hardcoded and became remote-config driven. Payment methods became dynamic, filtered per flow and aware of operating hours. Payment instructions came from the CMS, with labels normalized to match the old UI exactly, because quietly changing a label breaks analytics events that depend on it. The home page became CMS-driven too, cached stale-while-revalidate on the client, with banner images preloaded before swapping state so the hero never flickers.
+Catalog became remote-config driven instead of hardcoded. Payment methods became dynamic, filtered per flow and aware of operating hours. Payment instructions came from the CMS, with labels normalized to match the old UI exactly, because quietly renaming a label breaks analytics events. The home page became CMS-driven, cached stale-while-revalidate, banners preloaded before swapping state so the hero never flickers.
 
-None of that is glamorous. All of it is the kind of detail that decides whether customers notice a migration. Ideally, they never do.
+## Where the Agent Helped, Honestly
 
-## Verification: Staging Is Where Migrations Tell the Truth
+- **Mapping the old world.** Tracing every middleware call site and what each page assumed about responses. Hours of grep became a reviewable map. Mostly right, wrong in interesting fallback branches, which is why I reviewed it.
+- **Mechanical code.** Adapters, error tables, switcher scaffolding.
+- **Failure-mode enumeration** against its own implementations.
 
-Every step went through the same loop: typecheck, lint, build, then click through the real flows on staging with the flag on and off. Buy flow, payment status, order detail, the unhappy paths. The agent ran the checks and reported results. I did the clicking and read every diff like a teammate's merge request.
+Where it did not: architecture, fallback policy, error semantics, and diagnosing which level a bug lives at. Those stayed human.
 
-That discipline mattered because this migration touched code where a subtle mistake does not throw an error. It quietly shows a customer the wrong status, loses their session, or maps a payment failure to a success message. The compiler cannot catch those. Only exercising the flow can.
+## Verification
 
-## What I Would Tell Another Engineer
+Typecheck, lint, build, then click the real flows on staging with the flag on *and* off: buy, payment status, order detail, unhappy paths. The agent ran checks; I clicked and read every diff like a teammate's merge request. In migration code, a subtle mistake does not throw. It quietly shows the wrong status or loses a session. Only exercising the flow catches that.
 
-1. **Let the agent map, you decide.** Exploration is an agent strength. Architecture, fallback policy, and error semantics are yours.
-2. **Normalize at the boundary.** One adapter speaking both dialects beats teaching every page two languages.
-3. **Fallback is a business rule, not a resilience default.** Reads may retry elsewhere. Payments must not.
-4. **Lock transactions to their backend.** Anything created somewhere must finish there, explicitly.
-5. **Keep secrets and orchestration on the server.** A proxy with an allowlist, plus dedicated routes where encryption or multi-step logic is involved.
-6. **Verify flows, not just code.** Typecheck passing means it compiles. It says nothing about whether a customer can still pay.
+## The Short Version
 
-The migration shipped gradually, flag first, staging before production, legacy path intact until the new services had earned trust. The agent made exploration cheaper and the mechanical parts faster. The judgment calls, which is most of what a migration actually is, stayed human. That division of labor is the whole lesson.
+1. Normalize at the boundary. One adapter, two dialects, untouched pages.
+2. The flag defaults to legacy when anything is uncertain.
+3. Fallback is a business rule: reads yes, payments never.
+4. Lock every transaction to the backend that created it.
+5. Secrets and orchestration stay on the server, behind an allowlist.
+6. Let the agent map and generate. You decide and verify.
+
+The migration shipped gradually, legacy intact until the new services earned trust. Customers noticed nothing, which was the entire point.
