@@ -24,6 +24,8 @@ Four principles shaped the whole design:
 - **Fallback rules depend on the operation.** Reads may fall back. Payments may not.
 - **Transactions are locked to their backend.** Once an order starts somewhere, it finishes there.
 
+![Dual-mode migration flow: storefront pages call a switcher and adapter layer, a remote flag routes to the new microservices or the legacy middleware, reads fall back while payments never do, and every transaction is locked to the backend that created it](/images/blog/middleware-migration-dual-mode-flow.svg)
+
 ## Where the Agent Earned Its Keep: Mapping the Old World
 
 The first job was not writing code. It was answering a boring question precisely: where does the frontend actually call the middleware, and what does each call assume about the response?

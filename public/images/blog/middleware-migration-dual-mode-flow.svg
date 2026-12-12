@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="780" viewBox="0 0 1200 780" role="img" aria-label="Dual-mode middleware migration flow diagram">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1220"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#22d3ee"/>
+    </marker>
+    <marker id="arrowAmber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#f59e0b"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="780" fill="url(#bg)"/>
+  <g font-family="ui-monospace, Menlo, monospace">
+    <text x="60" y="64" font-size="30" font-weight="bold" fill="#f8fafc">Dual-mode migration: one storefront, two backends</text>
+
+    <!-- Customer -->
+    <rect x="60" y="120" width="220" height="92" rx="14" fill="#1e293b" stroke="#334155" stroke-width="2"/>
+    <text x="170" y="160" font-size="26" font-weight="bold" fill="#f8fafc" text-anchor="middle">Customer</text>
+    <text x="170" y="192" font-size="20" fill="#94a3b8" text-anchor="middle">browse, buy, pay</text>
+
+    <!-- Pages -->
+    <rect x="380" y="120" width="260" height="92" rx="14" fill="#1e293b" stroke="#334155" stroke-width="2"/>
+    <text x="510" y="160" font-size="26" font-weight="bold" fill="#f8fafc" text-anchor="middle">Storefront pages</text>
+    <text x="510" y="192" font-size="20" fill="#94a3b8" text-anchor="middle">unchanged UI</text>
+
+    <!-- Switcher -->
+    <rect x="740" y="104" width="400" height="124" rx="14" fill="#0e2a3a" stroke="#22d3ee" stroke-width="2"/>
+    <text x="940" y="148" font-size="26" font-weight="bold" fill="#f8fafc" text-anchor="middle">Switcher + adapter</text>
+    <text x="940" y="182" font-size="20" fill="#a5f3fc" text-anchor="middle">same signatures, legacy-shaped</text>
+    <text x="940" y="208" font-size="20" fill="#a5f3fc" text-anchor="middle">responses, mapped error codes</text>
+
+    <line x1="280" y1="166" x2="372" y2="166" stroke="#22d3ee" stroke-width="3" marker-end="url(#arrow)"/>
+    <line x1="640" y1="166" x2="732" y2="166" stroke="#22d3ee" stroke-width="3" marker-end="url(#arrow)"/>
+
+    <!-- Flag decision -->
+    <polygon points="940,290 1090,370 940,450 790,370" fill="#1e293b" stroke="#60a5fa" stroke-width="2"/>
+    <text x="940" y="360" font-size="23" font-weight="bold" fill="#f8fafc" text-anchor="middle">Remote flag</text>
+    <text x="940" y="392" font-size="23" font-weight="bold" fill="#f8fafc" text-anchor="middle">enabled?</text>
+    <line x1="940" y1="228" x2="940" y2="282" stroke="#22d3ee" stroke-width="3" marker-end="url(#arrow)"/>
+
+    <!-- New services -->
+    <rect x="740" y="520" width="400" height="110" rx="14" fill="#052e22" stroke="#34d399" stroke-width="2"/>
+    <text x="940" y="564" font-size="26" font-weight="bold" fill="#f8fafc" text-anchor="middle">New microservices</text>
+    <text x="940" y="598" font-size="20" fill="#a7f3d0" text-anchor="middle">auth, content, transaction,</text>
+    <text x="940" y="622" font-size="20" fill="#a7f3d0" text-anchor="middle">payment, util, CMS</text>
+    <text x="975" y="500" font-size="22" font-weight="bold" fill="#34d399">yes</text>
+    <line x1="940" y1="450" x2="940" y2="512" stroke="#22d3ee" stroke-width="3" marker-end="url(#arrow)"/>
+
+    <!-- Legacy -->
+    <rect x="180" y="520" width="400" height="110" rx="14" fill="#2a2110" stroke="#f59e0b" stroke-width="2"/>
+    <text x="380" y="564" font-size="26" font-weight="bold" fill="#f8fafc" text-anchor="middle">Legacy middleware</text>
+    <text x="380" y="598" font-size="20" fill="#fde68a" text-anchor="middle">the trusted monolith,</text>
+    <text x="380" y="622" font-size="20" fill="#fde68a" text-anchor="middle">intact until trust is earned</text>
+    <text x="700" y="352" font-size="22" font-weight="bold" fill="#f59e0b">no</text>
+    <path d="M 790 370 L 380 370 L 380 512" fill="none" stroke="#f59e0b" stroke-width="3" marker-end="url(#arrowAmber)"/>
+
+    <!-- Read fallback -->
+    <path d="M 740 590 L 588 590" fill="none" stroke="#f59e0b" stroke-width="3" stroke-dasharray="8 6" marker-end="url(#arrowAmber)"/>
+    <text x="664" y="566" font-size="19" fill="#fbbf24" text-anchor="middle">reads fall back</text>
+    <text x="664" y="660" font-size="19" fill="#fbbf24" text-anchor="middle">payments never do</text>
+
+    <!-- Lock note -->
+    <rect x="60" y="684" width="1080" height="62" rx="12" fill="#1e293b" stroke="#334155" stroke-width="2"/>
+    <text x="600" y="724" font-size="22" fill="#e2e8f0" text-anchor="middle">Every transaction and session is locked to the backend that created it, start to finish.</text>
+  </g>
+</svg>
