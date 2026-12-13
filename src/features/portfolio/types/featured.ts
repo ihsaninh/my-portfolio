@@ -1,4 +1,4 @@
-export type FeaturedId = "axis" | "setargame" | "satu" | "solearn";
+export type FeaturedId = "axis" | "setargame" | "corporate" | "solearn";
 
 export interface Screenshot {
   src: string;

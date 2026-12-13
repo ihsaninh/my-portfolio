@@ -5,8 +5,8 @@ import { Fragment } from "react";
 import {
   axis,
   axisJourney,
+  corporate,
   otherWork,
-  satu,
   setargame,
   solearn,
 } from "@/src/features/portfolio/data/featured";
@@ -108,16 +108,16 @@ export default function Work() {
 
         <article className="panel sim-lg mt-[clamp(4rem,8vw,7rem)] grid items-center gap-x-14 gap-y-8 bg-[#ffb95e] p-[clamp(1.5rem,5vw,4.5rem)] md:grid-cols-[2.2fr_1fr]">
           <Image
-            {...satu.screens[0]}
-            alt={satu.screens[0].alt}
+            {...corporate.screens[0]}
+            alt={corporate.screens[0].alt}
             sizes="(min-width: 768px) 55vw, 100vw"
             className="sim h-auto w-full"
           />
           <div className="md:pr-[clamp(0rem,4vw,3rem)]">
             <h3 className="mb-3 text-[clamp(2rem,4vw,3.5rem)] leading-[1.05] font-extrabold tracking-[-0.035em]">
-              {satu.title}
+              {corporate.title}
             </h3>
-            <Details project={satu} />
+            <Details project={corporate} />
           </div>
         </article>
       </div>

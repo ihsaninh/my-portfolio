@@ -63,19 +63,19 @@ export const setargame: FeaturedProject = {
   ],
 };
 
-export const satu: FeaturedProject = {
-  id: "satu",
-  title: "XL SATU",
-  phrase: "pay a bill",
+export const corporate: FeaturedProject = {
+  id: "corporate",
+  title: "XLSMART Corporate",
+  phrase: "read the annual report",
   summary:
-    "Home internet customers see their bill, package and account in one place.",
-  link: { label: "Visit mysatu.xl.co.id", href: "https://mysatu.xl.co.id/" },
+    "The group's corporate site, where investors, press and the public find company news, governance documents and the annual, quarterly and sustainability reports.",
+  link: { label: "Visit xlsmart.co.id", href: "https://www.xlsmart.co.id/" },
   screens: [
     {
-      src: "/images/work/satu-dashboard.webp",
-      alt: "XL SATU dashboard with the current bill",
-      width: 1883,
-      height: 1076,
+      src: "/images/work/xlsmart-corporate-reports.webp",
+      alt: "XLSMART corporate site: company reports with tabs for annual, quarterly and sustainability reports",
+      width: 1880,
+      height: 1071,
     },
   ],
 };
@@ -105,14 +105,14 @@ export const solearn: FeaturedProject = {
 };
 
 /** Headline order. */
-export const featured = [axis, setargame, satu, solearn];
+export const featured = [axis, setargame, corporate, solearn];
 
 /** Titles must match an entry in projects.ts. */
 export const otherWork = [
   {
     audience: "For customers",
     titles: [
-      "XLSmart Corporate",
+      "XL SATU",
       "XL Prioritas Apply",
       "XL Prepaid Registrasi",
       "Spesial Untukmu",
