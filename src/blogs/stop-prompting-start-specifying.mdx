@@ -2,7 +2,7 @@
 title: "Stop Prompting, Start Specifying: How I Brief an AI Agent Before It Writes Code"
 date: 2026-12-13
 excerpt: "The six-part brief I give an AI coding agent, with filled-in examples for a bug fix, a feature, and a refactor. Copyable template included."
-tags: ["AI Agents", "Claude Code", "Kiro", "Developer Workflow", "Prompting"]
+tags: ["AI Agents", "Developer Workflow", "Prompting"]
 description: "Anatomy of an AI coding agent brief: goal, context, files, constraints, acceptance criteria, verification, with three filled-in examples you can copy."
 cover: /images/blog/stop-prompting-start-specifying.svg
 ---
@@ -120,9 +120,9 @@ Good: "Invalid input shows the existing error message
 
 Edge cases belong here, before the first diff: empty state, expired session, double click, slow network, permission denied. Each one you name now is one you do not discover in review.
 
-## Three Filled-In Examples
+## Two More Filled-In Examples
 
-Bug fix briefs are mostly context and criteria. Feature briefs are mostly goal and constraints. Refactor briefs live or die on verification.
+The bug fix brief at the top of this post is mostly context and criteria. Feature briefs are mostly goal and constraints. Refactor briefs live or die on verification.
 
 ```markdown
 # Feature
@@ -177,9 +177,9 @@ the current flow works, propose the smallest change.
 Do not write code yet. Wait for my go-ahead.
 ```
 
-A wrong assumption caught in a plan costs one message. The same assumption caught in a diff costs a review cycle. This single line has saved me more time than any model upgrade.
+A wrong assumption caught in a plan costs one message. The same assumption caught in a diff costs a review cycle. Of all the lines in a brief, this one prevents the most wasted review cycles.
 
-## The Short Version
+## Checklist
 
 1. Six sections: goal, context, files, constraints, criteria, verification.
 2. Goal is an outcome, not an edit. One per brief.

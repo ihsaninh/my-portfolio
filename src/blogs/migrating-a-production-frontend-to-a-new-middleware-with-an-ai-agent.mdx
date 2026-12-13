@@ -7,15 +7,15 @@ description: "Code-first case study of a production middleware migration: switch
 cover: /images/blog/migrating-a-production-frontend-to-a-new-middleware-with-an-ai-agent.svg
 ---
 
-Some context first, because the "why" shapes everything else. Our company runs several storefront websites, and historically each one had its own middleware, built by different teams, in different languages, some Node.js, some Go. Every middleware was one repo containing everything: auth, products, content, transactions, payments.
+Some context first, because the "why" shapes everything else. Our company runs several storefront websites, and historically each one had its own middleware, built by different teams in different languages. Every middleware was one repo containing everything: auth, products, content, transactions and payments.
 
-The consolidation project replaces all of that with a single middleware platform written in Go, shared by every storefront. Each website gets its own module inside it, so a team only touches its own module, while the platform underneath is common. And instead of one all-in-one service, the platform is split per domain: auth, content, transaction, payment, util, plus a CMS. Which means integration stopped being "one base URL" and became "one base URL per service".
+The consolidation project replaces all of that with one middleware platform shared by every storefront. Each website gets its own module inside it, so a team only touches its own module while the platform underneath is common. The platform is also split into separate services per domain instead of one all-in-one service, so integration stopped being "one base URL" and became "one base URL per service".
 
 One clarification, because the terminology matters: our frontends never talk to the core backend systems directly. Everything goes through the middleware first, and the middleware talks to the real backends behind it. So this migration was not a backend replacement. It was swapping the layer in the middle, while the systems behind it stayed where they were.
 
-My storefront was one of the frontends that had to move. It had to support both worlds at once, legacy middleware and the consolidated platform, with instant rollback, and customers had to notice nothing.
+My storefront was one of the frontends that had to move. It had to talk to both worlds at once (the legacy middleware and the new platform), roll back instantly, and change nothing a customer could notice.
 
-Names are changed. The code patterns are real, simplified.
+Service names and paths below are made up, and the code is simplified. The patterns are the ones we shipped.
 
 ```mermaid
 flowchart TD
@@ -25,7 +25,7 @@ flowchart TD
   pages --> switcher["<b>Switcher + adapter</b><br/>same signatures, legacy-shaped<br/>responses, mapped error codes"]
   switcher --> flag{"Remote flag<br/>enabled?"}
   flag -- no --> legacy["<b>Legacy middleware</b><br/>the trusted monolith, intact<br/>until trust is earned"]
-  flag -- yes --> micro["<b>New microservices</b><br/>auth, content, transaction,<br/>payment, util, CMS"]
+  flag -- yes --> micro["<b>New platform</b><br/>one service per domain"]
   micro -. "reads fall back,<br/>payments never do" .-> legacy
   classDef old fill:#ffb95e,stroke:#25103d,color:#25103d
   classDef new fill:#7fe0be,stroke:#25103d,color:#25103d
@@ -43,14 +43,14 @@ Every product flow got a switcher service with the exact same signature and retu
 // services/switcher.ts (simplified)
 export async function getCatalog(): Promise<ICatalogResponse> {
   if (await isNewMiddlewareEnabled()) {
-    const res = await callNewMiddleware("/content/catalog");
+    const res = await callNewMiddleware("/catalog");
     return adaptToLegacyShape(res); // unwrap envelope, map error codes
   }
   return legacy.getCatalog();
 }
 ```
 
-The AI agent wrote most of these mappings. Mechanical, verifiable, boring. Perfect agent work. I decided the mapping rules, especially which legacy error each new failure becomes, because that decides what message the customer sees.
+The AI agent wrote most of these mappings. The work is mechanical and easy to verify, which is exactly where an agent earns its keep. I decided the mapping rules, especially which legacy error each new failure becomes, because that decides what message the customer sees.
 
 ## Rule 2: The Flag Defaults to Legacy, Always
 
@@ -69,26 +69,26 @@ export async function isNewMiddlewareEnabled(): Promise<boolean> {
 }
 ```
 
-A migration switch that defaults to the new system when its own control plane is down is not a switch. It is a trap.
+A migration switch that defaults to the new system when its own control plane is down is not a safety switch at all.
 
 ## Rule 3: Reads Fall Back. Payments Never Do.
 
 This is the rule that matters most, and the one an unsupervised agent would break in the name of resilience.
 
 ```ts
-// Read-only: catalog, coverage, available numbers
+// Read-only: catalog, availability, product lists
 const data = await readWithFallback(
-  () => callNewMiddleware("/content/coverage"),
-  () => legacy.getCoverage(),
+  () => callNewMiddleware("/availability"),
+  () => legacy.getAvailability(),
 );
 
 // State-changing: order creation, payment
-const order = await callNewMiddleware("/transaction/orders");
+const order = await callNewMiddleware("/orders");
 // No fallback here. Ever. A retry on the other middleware
 // is how you get duplicate orders and double charges.
 ```
 
-One safe exception: if a brand-new transaction is rejected at the proxy gate before reaching upstream (flag off), it reroutes to legacy transparently. Nothing was created yet, so nothing can duplicate. And the gate only blocks *new* transactions. In-flight payments and status checks are never blocked.
+There is one safe exception. Our server-side proxy checks the flag again before it forwards a request that *creates* a transaction. If the flag was switched off in the meantime, that request never reaches the new platform and goes to legacy instead. Nothing was created yet, so nothing can be duplicated. Payments already in progress and status checks are never redirected this way.
 
 ## Rule 4: Transactions Are Locked to Their Middleware
 
@@ -110,12 +110,15 @@ We learned this from a real bug: a request routed to the new middleware carrying
 Legacy used a static header. The new services want a signed handshake that returns a rotating bearer token, cached server-side. Three details keep it safe:
 
 ```ts
-let inflight: Promise<string> | null = null;
+let cachedToken: Token | null = null;
+let inflight: Promise<Token> | null = null;
 
-export function getToken(): Promise<string> {
-  if (cachedToken && !isExpired(cachedToken)) return Promise.resolve(cachedToken);
+export async function getToken(): Promise<Token> {
+  if (cachedToken && !isExpired(cachedToken)) return cachedToken;
   // 50 concurrent requests, 1 handshake
-  inflight ??= handshake().finally(() => (inflight = null));
+  inflight ??= handshake()
+    .then((token) => (cachedToken = token))
+    .finally(() => (inflight = null));
   return inflight;
 }
 ```
@@ -126,32 +129,32 @@ Everything runs server-side. The browser never sees the signing secret. Our API 
 
 ```ts
 const ALLOWED_ROUTES: Record<string, string[]> = {
-  "/auth/checkout-sessions": ["POST"],
-  "/cms/how-to-pay/:paymentCode": ["GET"], // :param validated by strict regex
+  "/sessions": ["POST"],
+  "/content/payment-guide/:code": ["GET"], // :code checked against a strict pattern
 };
 ```
 
 ## When a Proxy Is Not Enough
 
-Some flows need dedicated backend-for-frontend routes. Order status means calling the transaction service, then encrypting a sensitive identifier server-side before it reaches the browser. Releasing an expired reserved number is a four-step server orchestration: check payment, evaluate expiry against the *server* clock, decrypt identifiers, release.
+Some flows need dedicated backend-for-frontend routes. Order status means calling the order service, then encrypting a sensitive identifier on the server before it reaches the browser. Releasing an expired reservation is a four-step job on the server: check the payment, compare the expiry with the *server* clock, decrypt the identifiers, then release.
 
-Here the agent's best trick was attacking its own code: what happens on timeout, malformed response, both middlewares down? That adversarial pass caught cases I had not thought of. It is becoming my favorite use for these tools.
+Here the agent's best trick was attacking its own code: what happens on timeout, malformed response, both middlewares down? That pass caught cases I had not thought of, and it has become my favorite use for these tools.
 
 ## Content Moved Too
 
-Catalog became remote-config driven instead of hardcoded. Payment methods became dynamic, filtered per flow and aware of operating hours. Payment instructions came from the CMS, with labels normalized to match the old UI exactly, because quietly renaming a label breaks analytics events. The home page became CMS-driven, cached stale-while-revalidate, banners preloaded before swapping state so the hero never flickers.
+Catalog became remote-config driven instead of hardcoded. Payment methods became dynamic, filtered per flow and aware of operating hours. Payment instructions came from the CMS, with labels normalized to match the old UI exactly, because quietly renaming a label breaks analytics events. The home page became CMS-driven and cached with stale-while-revalidate. Banners are preloaded before the state swaps, so the hero never flickers.
 
-## Where the Agent Helped, Honestly
+## What the Agent Did, and What It Did Not
 
-- **Mapping the old world.** Tracing every middleware call site and what each page assumed about responses. Hours of grep became a reviewable map. Mostly right, wrong in interesting fallback branches, which is why I reviewed it.
+- **Mapping the old world.** Tracing every middleware call site and what each page assumed about responses. Hours of grep became a map I could review. It was mostly right and wrong in a few fallback branches, which is why I reviewed it.
 - **Mechanical code.** Adapters, error tables, switcher scaffolding.
 - **Failure-mode enumeration** against its own implementations.
 
-Where it did not: architecture, fallback policy, error semantics, and diagnosing which level a bug lives at. Those stayed human.
+It did not decide the architecture, the fallback policy or the error semantics, and it could not tell which level a bug lived at. I kept those.
 
 ## Verification
 
-Typecheck, lint, build, then click the real flows on staging with the flag on *and* off: buy, payment status, order detail, unhappy paths. The agent ran checks; I clicked and read every diff like a teammate's merge request. In migration code, a subtle mistake does not throw. It quietly shows the wrong status or loses a session. Only exercising the flow catches that.
+Typecheck, lint, build, then click the real flows on staging with the flag on *and* off: buy, payment status, order detail, unhappy paths. The agent ran the checks. I clicked through the flows and read every diff. In migration code, a subtle mistake does not throw. It quietly shows the wrong status or loses a session. Only exercising the flow catches that.
 
 ## The Short Version
 

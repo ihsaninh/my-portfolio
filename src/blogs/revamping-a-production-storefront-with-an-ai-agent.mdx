@@ -7,7 +7,7 @@ description: "Case study of a production storefront revamp with an AI coding age
 cover: /images/blog/revamping-a-production-storefront-with-an-ai-agent.svg
 ---
 
-This is the revamp I worked on this year: a production telecom storefront, rebuilt in one long branch, with an AI coding agent next to me. Names are changed. The scope and the problems are real.
+This is the revamp I worked on this year: a production storefront, rebuilt in one long branch, with an AI coding agent next to me. I have left product names out. The scope and the problems are as they happened.
 
 The branch touched almost everything:
 
@@ -62,11 +62,12 @@ Mid-revamp, we cleaned up the whole type system:
 
 ```text
 - Types moved into per-domain files
-- Every interface name starts with I: IUser, IOrder
+- One naming convention for interfaces, agreed by the team
+  (ours uses an I prefix: IUser, IOrder)
 - no-explicit-any became a lint error, not a warning
 ```
 
-This sounds like housekeeping. It is actually agent control. An agent that cannot use `any` has to understand the data it touches. When it guesses a field name wrong, typecheck fails in seconds, not in production.
+This sounds like housekeeping, but it is also how you keep agent code honest. Banning `any` does not stop every shortcut (watch for `as unknown as` in review), but it pushes most agent code onto the real data shapes. When the agent guesses a field name wrong, typecheck fails in seconds instead of in production.
 
 The agent did most of the mechanical moving and renaming. I decided the domain split and reviewed the shapes that carry money: order, payment, registration.
 
@@ -95,7 +96,7 @@ export async function apiClient<T>(path: string, init?: RequestInit): Promise<T>
 }
 ```
 
-Why this matters: the token never reaches the browser, so it cannot leak from client code. Token refresh, error shape, and logging live in one file instead of twenty. When the middleware changed later, this layer is what made the frontend switch cheap, because every call already went through one door.
+Why this matters: the token never reaches the browser, so it cannot leak from client code. Token refresh, error shape, and logging live in one file instead of twenty. When the middleware changed later, this layer is what made the switch cheap, because every call already went through one door. That migration got [its own write-up](/blog/migrating-a-production-frontend-to-a-new-middleware-with-an-ai-agent).
 
 The agent moved the call sites onto the new client. I decided the client's contract: what it returns, how errors look, and which calls are allowed through it.
 
@@ -128,21 +129,21 @@ Removed  -> dead pages, unused packages
 
 The agent handled version bumps and the small breakages they caused. The risk rule: upgrades land in their own commits, never mixed with feature work. When something breaks, we know which change did it.
 
-## Where the Agent Helped, and Where It Did Not
+## What I Gave the Agent, and What I Kept
 
-Helped:
+Gave the agent:
 
 - **Reading Figma and existing components** before writing new ones
 - **Repetitive builds**: form sections, shared components, type moves
 - **Cleanup**: finding dead pages and unused packages
 - **Upgrade breakages**: fixing the small errors after each bump
 
-Did not:
+Kept:
 
 - **Deciding what is shared.** Copy-paste is the agent's default. Extraction is a design call.
 - **Money shapes.** Order and payment types got my review, every time.
 - **Event names.** Analytics history is invisible in code. Only a human knows renaming breaks reports.
-- **Knowing when to stop.** A revamp invites endless polish. Shipping is a human decision.
+- **Knowing when to stop.** A revamp invites endless polish, and deciding to ship is mine.
 
 ## Verification
 
@@ -150,7 +151,7 @@ Same loop as always, per flow: typecheck, lint, build, then click the full flow 
 
 In a revamp, the dangerous bugs are not crashes. They are quiet ones: a button that submits twice, a success page with the wrong order number, a tracking event that never fires. Only walking the flow finds them.
 
-## The Short Version
+## Seven Things to Take Away
 
 1. Figma is the spec, design tokens are the law. No raw hex values.
 2. Rebuild one flow at a time, complete, before the next.
