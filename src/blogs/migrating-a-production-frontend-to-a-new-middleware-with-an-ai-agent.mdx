@@ -17,7 +17,23 @@ My storefront was one of the frontends that had to move. It had to support both 
 
 Names are changed. The code patterns are real, simplified.
 
-![Dual-mode migration flow: storefront pages call a switcher and adapter layer, a remote flag routes to the new microservices or the legacy middleware, reads fall back while payments never do, and every transaction is locked to the middleware that created it](/images/blog/middleware-migration-dual-mode-flow.svg)
+```mermaid
+flowchart TD
+  accTitle: Dual-mode migration flow
+  accDescr: Storefront pages call a switcher and adapter layer. A remote flag routes to the new microservices or the legacy middleware. Reads fall back to legacy, payments never do.
+  customer["<b>Customer</b><br/>browse, buy, pay"] --> pages["<b>Storefront pages</b><br/>unchanged UI"]
+  pages --> switcher["<b>Switcher + adapter</b><br/>same signatures, legacy-shaped<br/>responses, mapped error codes"]
+  switcher --> flag{"Remote flag<br/>enabled?"}
+  flag -- no --> legacy["<b>Legacy middleware</b><br/>the trusted monolith, intact<br/>until trust is earned"]
+  flag -- yes --> micro["<b>New microservices</b><br/>auth, content, transaction,<br/>payment, util, CMS"]
+  micro -. "reads fall back,<br/>payments never do" .-> legacy
+  classDef old fill:#ffb95e,stroke:#25103d,color:#25103d
+  classDef new fill:#7fe0be,stroke:#25103d,color:#25103d
+  class legacy old
+  class micro new
+```
+
+Every transaction and session is locked to the middleware that created it, start to finish.
 
 ## Rule 1: Pages Don't Know Which Middleware Answered
 

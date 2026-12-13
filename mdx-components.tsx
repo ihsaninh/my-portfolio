@@ -1,6 +1,7 @@
 import type { MDXComponents } from "mdx/types";
 import { type ComponentProps, isValidElement, type ReactNode } from "react";
 
+import MermaidDiagram from "@/src/features/portfolio/components/blog/MermaidDiagram";
 import { slugify } from "@/src/shared/lib/mdx/headings";
 
 const languageNames: Record<string, string> = {
@@ -13,6 +14,10 @@ const languageNames: Record<string, string> = {
 
 function Pre(props: ComponentProps<"pre">) {
   const language = props.className?.match(/language-(\w+)/)?.[1];
+
+  if (language === "mermaid") {
+    return <MermaidDiagram chart={textOf(props.children).trim()} />;
+  }
 
   return (
     <div className="code-block group relative">

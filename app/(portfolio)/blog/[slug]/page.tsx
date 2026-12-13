@@ -114,7 +114,7 @@ export default async function BlogPostPage({ params }: Params) {
         options={{
           mdxOptions: {
             remarkPlugins: [remarkGfm],
-            rehypePlugins: [rehypePrism],
+            rehypePlugins: [[rehypePrism, { ignoreMissing: true }]],
           },
         }}
         components={components}

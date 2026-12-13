@@ -255,6 +255,37 @@ html:has(.portfolio) {
   outline-offset: -5px;
 }
 
+/* Mermaid diagrams in posts. */
+.portfolio .mermaid-diagram {
+  margin: 2.25rem 0 2.75rem;
+  overflow-x: auto;
+  display: flex;
+  justify-content: center;
+  padding: 0.5rem 0;
+}
+.portfolio .mermaid-diagram:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 4px;
+}
+.portfolio .mermaid-diagram svg {
+  max-width: none;
+  height: auto;
+  flex-shrink: 0;
+}
+.portfolio .mermaid-diagram svg .node :is(rect, polygon, circle, path) {
+  filter: none;
+}
+.portfolio .mermaid-source {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.875rem;
+  width: 100%;
+}
+.portfolio .mermaid-diagram figcaption {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+}
+
 /* The newest post: ink card, title in the page's current ground colour. */
 .featured-post {
   background-color: #25103d;
