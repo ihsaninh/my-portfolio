@@ -1,0 +1,191 @@
+---
+title: "Stop Prompting, Start Specifying: How I Brief an AI Agent Before It Writes Code"
+date: 2026-12-13
+excerpt: "The six-part brief I give an AI coding agent, with filled-in examples for a bug fix, a feature, and a refactor. Copyable template included."
+tags: ["AI Agents", "Claude Code", "Kiro", "Developer Workflow", "Prompting"]
+description: "Anatomy of an AI coding agent brief: goal, context, files, constraints, acceptance criteria, verification, with three filled-in examples you can copy."
+cover: /images/blog/stop-prompting-start-specifying.svg
+---
+
+In [my previous post](/blog/what-i-learned-using-ai-coding-agents-in-production) I covered the workflow around the agent: context files, small diffs, verification. This post is about one thing only: the brief you send before the agent writes any code. A good brief makes the whole session go well.
+
+Here is the difference in one screen.
+
+```text
+Bad brief:
+"fix the validation on the checkout page"
+```
+
+```markdown
+## Goal
+An expired session on checkout shows a clear
+"session expired" message instead of failing silently.
+
+## Context
+Real customers pay through this flow. The silent failure
+started after last release's session handling change.
+Design is approved, do not redesign the page.
+
+## Relevant files
+- src/pages/checkout.tsx
+- src/services/session.ts
+
+## Constraints
+- Smallest change, reuse the existing error banner
+- No new dependencies, no unrelated refactor
+
+## Acceptance criteria
+- [ ] Expired session shows the existing error banner
+- [ ] Valid session flow unchanged
+- [ ] Double-clicking pay does not submit twice
+
+## Verification
+- npm run typecheck && npm run lint
+- Manually: expire session, reload, banner appears
+```
+
+The bad version forces the agent to guess which validation, which state, and what "fixed" means. Every guess becomes code you have to review.
+
+## The Template
+
+```markdown
+## Goal
+One sentence: what is true when this is done?
+
+## Context
+What the code cannot say: why now, what was tried,
+what must not be redesigned.
+
+## Relevant files
+Entry points only. Not the whole repo.
+
+## Constraints
+The limits: scope, patterns to reuse, things to ask about first.
+
+## Acceptance criteria
+Observable checklist, edge cases included.
+
+## Verification
+Exact commands + the flow to click by hand.
+```
+
+Two minutes to fill in. The sections below are about filling each one well, not about why briefs matter.
+
+## Goal: Outcome, Not Edit
+
+```text
+Bad:  "Add a try/catch in the submit handler"
+Good: "A failed payment shows the existing error
+       message and keeps the form filled"
+```
+
+Describe an edit and you get that edit, even when it is wrong. Describe the outcome and the agent can tell you when your approach would not achieve it. One goal per brief; every "and also" is a second task.
+
+## Context vs. AGENTS.md: What Goes Where
+
+This is the split people get wrong. Rules you repeat in every brief waste tokens and get out of date. Task details in `AGENTS.md` stay there and confuse future sessions.
+
+```text
+AGENTS.md (durable, every session)
+- Follow existing patterns before inventing new ones
+- No new dependency without asking
+- Typecheck and lint before saying done
+- Never commit or merge without approval
+
+Brief (this task only)
+- The bug started after last release
+- This design is approved, do not redesign
+- The upstream API returns 200 with an error body
+```
+
+Simple rule: if it will still be true next month, put it in the repo. If it is only true today, put it in the brief.
+
+## Relevant Files: Entry Points, Not a Dump
+
+```text
+Bad:  "look at the checkout code"
+Good: "start from src/pages/checkout.tsx and
+       src/services/session.ts, follow imports from there"
+```
+
+Two or three entry points beat a folder listing. You are telling the agent where to start, not giving it the whole project. If you genuinely do not know where to start, say so in the brief and make finding out step one.
+
+## Acceptance Criteria: Observable or Useless
+
+```text
+Bad:  "Handle errors properly"
+Good: "Invalid input shows the existing error message
+       and does not submit"
+```
+
+Edge cases belong here, before the first diff: empty state, expired session, double click, slow network, permission denied. Each one you name now is one you do not discover in review.
+
+## Three Filled-In Examples
+
+Bug fix briefs are mostly context and criteria. Feature briefs are mostly goal and constraints. Refactor briefs live or die on verification.
+
+```markdown
+# Feature
+## Goal
+Users can download their invoice as PDF from order detail.
+## Context
+Support gets this request weekly. The PDF endpoint
+already exists; this is frontend wiring only.
+## Relevant files
+- src/pages/order-detail.tsx
+## Constraints
+- Reuse the existing download button component
+- No client-side PDF generation library
+## Acceptance criteria
+- [ ] Button visible only for paid orders
+- [ ] Failed download shows the existing toast error
+## Verification
+- typecheck, lint, click through a paid and an unpaid order
+```
+
+```markdown
+# Refactor
+## Goal
+Extract the duplicated price formatting into one helper.
+## Context
+Same logic exists in three components and has already
+drifted once. Behavior must not change at all.
+## Relevant files
+- src/components/PriceTag.tsx
+- src/components/CartSummary.tsx
+- src/components/OrderRow.tsx
+## Constraints
+- Pure refactor: no visual or behavior change
+- Helper goes in src/lib/format.ts, next to existing helpers
+## Acceptance criteria
+- [ ] All three components use the helper
+- [ ] No component keeps its own formatting logic
+## Verification
+- typecheck, lint, existing tests
+- Screenshot before/after on the three screens
+```
+
+Notice what is not in these briefs: no long-term rules, no tour of the repo, no "please be careful". The limits and the checklist do that work.
+
+## Investigate First, Then Code
+
+For anything non-trivial, the brief ends with one more instruction:
+
+```text
+First investigate: read the relevant files, explain how
+the current flow works, propose the smallest change.
+Do not write code yet. Wait for my go-ahead.
+```
+
+A wrong assumption caught in a plan costs one message. The same assumption caught in a diff costs a review cycle. This single line has saved me more time than any model upgrade.
+
+## The Short Version
+
+1. Six sections: goal, context, files, constraints, criteria, verification.
+2. Goal is an outcome, not an edit. One per brief.
+3. Durable rules in `AGENTS.md`, today's facts in the brief.
+4. Entry points, not a repo dump.
+5. Criteria observable, edge cases named up front.
+6. Investigate first, code after approval.
+
+The agent still writes the code. The brief is how the result stays yours.
