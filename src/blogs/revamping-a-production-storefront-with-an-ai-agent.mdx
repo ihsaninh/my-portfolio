@@ -1,0 +1,163 @@
+---
+title: "Revamping a Production Storefront With an AI Agent: A Case Study"
+date: 2026-12-13
+excerpt: "New homepage, three rebuilt purchase flows, a Next.js and Node upgrade, and a type system cleanup. How I used an AI agent on a revamp that had to ship to production."
+tags: ["AI Agents", "Case Study", "Frontend", "Next.js", "Developer Workflow"]
+description: "Case study of a production storefront revamp with an AI coding agent: rebuilt purchase flows, design tokens, strict types, analytics, and verification before release."
+cover: /images/blog/revamping-a-production-storefront-with-an-ai-agent.svg
+---
+
+This is the revamp I worked on this year: a production telecom storefront, rebuilt in one long branch, with an AI coding agent next to me. Names are changed. The scope and the problems are real.
+
+The branch touched almost everything:
+
+```text
+New:       homepage, maintenance mode page
+Rebuilt:   eSIM flow, SIM flow, internet package flow
+Upgraded:  Next.js 16, ESLint 9, Node 18 -> 24
+Cleaned:   type system, dead pages, unused packages
+Added:     GA4 tracking, AGENTS.md for the agent
+```
+
+A revamp like this is where agents help the most, and also where they can do the most damage. Here is how I split the work.
+
+## Rule 1: Figma Is the Spec, Tokens Are the Law
+
+The new design came from Figma, with a design system behind it. The agent's first job was reading the design and the existing components, then building pages that match both.
+
+One rule kept the output clean: colors and font sizes come from design tokens, never from raw values copied out of Figma.
+
+```tsx
+// Bad: values copied from the design file
+<div className="bg-[#E4002B] text-[15px]">
+
+// Good: tokens from the design system
+<div className="bg-primary text-body">
+```
+
+Agents love copying exact hex codes from a design. It looks right in a screenshot and breaks the design system in six months. The token rule went into `AGENTS.md`, so every session followed it without me repeating myself.
+
+## Rule 2: One Flow at a Time, End to End
+
+The storefront sells three things, and each flow is long:
+
+```text
+eSIM:     pick product -> pick number -> register
+          -> confirm order -> QR code success page
+
+SIM:      register with map address -> shipping
+          -> order detail -> waiting payment
+
+Package:  pick package -> enter number -> verify
+          -> pay -> success
+```
+
+We rebuilt one flow at a time, complete, before starting the next. The agent was good at the repetitive parts: form sections, shared waiting-payment components, moving repeated blocks out of long pages into small components.
+
+The rule that protected us: shared parts get extracted once and reused. Payment pages became dynamic routes with shared components instead of three near-copies. When the agent wanted to copy a component and tweak it, the answer was no. One component, props for the differences.
+
+## Rule 3: Strict Types Are a Safety Net for Agent Code
+
+Mid-revamp, we cleaned up the whole type system:
+
+```text
+- Types moved into per-domain files
+- Every interface name starts with I: IUser, IOrder
+- no-explicit-any became a lint error, not a warning
+```
+
+This sounds like housekeeping. It is actually agent control. An agent that cannot use `any` has to understand the data it touches. When it guesses a field name wrong, typecheck fails in seconds, not in production.
+
+The agent did most of the mechanical moving and renaming. I decided the domain split and reviewed the shapes that carry money: order, payment, registration.
+
+## Rule 4: The Browser Never Talks to the Middleware Directly
+
+Before the revamp, API calls were spread across the codebase, each with its own token handling. We replaced that with one API proxy layer: the browser calls our own Next.js API routes, and the server forwards the request to the middleware with the token attached.
+
+```mermaid
+flowchart LR
+  accTitle: API proxy flow
+  accDescr: The browser calls Next.js API routes. The server adds the token and forwards the request to the middleware. The browser never sees the token.
+  browser["Browser"] --> proxy["Next.js API proxy<br/>one client, token on server"]
+  proxy --> mw["Middleware"]
+  mw --> backend["Core backend systems"]
+```
+
+```ts
+// One client for every call. Token logic lives here, once.
+export async function apiClient<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = await getServerToken(); // server only, never shipped to browser
+  const res = await fetch(`${MIDDLEWARE_URL}${path}`, {
+    ...init,
+    headers: { ...init?.headers, Authorization: `Bearer ${token}` },
+  });
+  return handleResponse<T>(res);
+}
+```
+
+Why this matters: the token never reaches the browser, so it cannot leak from client code. Token refresh, error shape, and logging live in one file instead of twenty. When the middleware changed later, this layer is what made the frontend switch cheap, because every call already went through one door.
+
+The agent moved the call sites onto the new client. I decided the client's contract: what it returns, how errors look, and which calls are allowed through it.
+
+## Rule 5: Analytics and Maintenance Are Features, Not Afterthoughts
+
+Two things are easy to forget in a revamp and expensive to add later.
+
+First, tracking. Every flow got GA4 events: product view, number pick, payment start, payment success, status check. If the new design breaks a funnel step, we see it in data, not in complaints.
+
+Second, a maintenance mode page, switched by remote config. When a backend service is down, we can close the store with a clear message instead of letting users fail at checkout.
+
+```text
+Remote config flag on  -> maintenance page for everyone
+Remote config flag off -> normal storefront
+```
+
+No deploy needed to flip it. The agent wired both. I checked the event names against the old ones, because a renamed event silently breaks every report built on it.
+
+## Rule 6: Upgrade While You Are Already Touching Everything
+
+A revamp branch is the cheapest time to pay old bills:
+
+```text
+Next.js  -> 16
+ESLint   -> 9
+Node     -> 18 to 24
+Docker   -> standalone output, multi-stage build
+Removed  -> dead pages, unused packages
+```
+
+The agent handled version bumps and the small breakages they caused. The risk rule: upgrades land in their own commits, never mixed with feature work. When something breaks, we know which change did it.
+
+## Where the Agent Helped, and Where It Did Not
+
+Helped:
+
+- **Reading Figma and existing components** before writing new ones
+- **Repetitive builds**: form sections, shared components, type moves
+- **Cleanup**: finding dead pages and unused packages
+- **Upgrade breakages**: fixing the small errors after each bump
+
+Did not:
+
+- **Deciding what is shared.** Copy-paste is the agent's default. Extraction is a design call.
+- **Money shapes.** Order and payment types got my review, every time.
+- **Event names.** Analytics history is invisible in code. Only a human knows renaming breaks reports.
+- **Knowing when to stop.** A revamp invites endless polish. Shipping is a human decision.
+
+## Verification
+
+Same loop as always, per flow: typecheck, lint, build, then click the full flow on staging. Pick a number, register, pay with a test method, land on the success page. Check the QR code renders. Check the waiting payment page counts down. Check maintenance mode flips.
+
+In a revamp, the dangerous bugs are not crashes. They are quiet ones: a button that submits twice, a success page with the wrong order number, a tracking event that never fires. Only walking the flow finds them.
+
+## The Short Version
+
+1. Figma is the spec, design tokens are the law. No raw hex values.
+2. Rebuild one flow at a time, complete, before the next.
+3. Extract shared parts once. No copy-paste components.
+4. Strict types and no `any` turn agent guesses into fast errors.
+5. One API proxy, token on the server, browser never sees it.
+6. Tracking and maintenance mode ship with the revamp, not after.
+7. Upgrades in their own commits, so breakage has one suspect.
+
+The revamp shipped to production and the store kept selling through it. The agent made the big surface area manageable. The judgment about what to share, what to name, and when to stop stayed human.
