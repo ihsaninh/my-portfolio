@@ -1,14 +1,13 @@
 "use client";
 
 import { useTheme } from "next-themes";
-import { useEffect, useState } from "react";
 import { FiMoon, FiSun } from "react-icons/fi";
+
+import { useHydrated } from "@/src/shared/hooks/useHydrated";
 
 export default function ThemeToggle() {
   const { theme, setTheme, resolvedTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => setMounted(true), []);
+  const mounted = useHydrated();
 
   const current = (resolvedTheme ?? theme ?? "system") as
     | "light"

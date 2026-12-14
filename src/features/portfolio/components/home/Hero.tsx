@@ -5,6 +5,7 @@ import { Fragment, useEffect, useState } from "react";
 
 import { featured } from "@/src/features/portfolio/data/featured";
 import { FeaturedId } from "@/src/features/portfolio/types/featured";
+import { useHydrated } from "@/src/shared/hooks/useHydrated";
 import { cn } from "@/src/shared/lib/utils";
 
 /** Punctuation stays glued to the phrase; the joiner may wrap. */
@@ -17,9 +18,7 @@ function punctuationAfter(index: number) {
 
 export default function Hero() {
   const [active, setActive] = useState<FeaturedId>("axis");
-  const [preload, setPreload] = useState(false);
-
-  useEffect(() => setPreload(true), []);
+  const preload = useHydrated();
 
   // The header and footer sit outside this component but share its color.
   useEffect(() => {

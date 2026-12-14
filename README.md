@@ -24,7 +24,7 @@ Modern personal portfolio website with interactive features and AI-powered exper
 
 ## 🛠️ Tech Stack
 
-- **Framework:** Next.js 15 with App Router
+- **Framework:** Next.js 16 with App Router
 - **Language:** TypeScript
 - **Styling:** TailwindCSS 4
 - **Database:** Supabase with real-time subscriptions

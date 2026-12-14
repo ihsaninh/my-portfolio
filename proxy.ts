@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { SITE_URL } from "@/src/shared/lib/constants";
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   // Create response
   const response = NextResponse.next();
 
