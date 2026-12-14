@@ -1,0 +1,234 @@
+---
+title: "Moving a Live Store to a New Middleware"
+date: 2026-12-12
+excerpt: "A live online store had to switch the layer between its website and its core systems, with real orders flowing the whole time. Here is how we did it, explained with diagrams for engineers and everyone else."
+tags: ["Case Study", "Migration", "Frontend", "Next.js", "AI Agents"]
+description: "A middleware migration on a live store, explained with diagrams: a translator layer, a remote switch that fails safe, why reads may fall back but payments never do, and where an AI agent helped."
+---
+
+Picture a restaurant rebuilding its kitchen during dinner service, every table full, and no guest allowed to notice. No lost orders, nobody charged twice.
+
+That was this project. I work on the frontend of a live online store. Between the website and the company's core systems sits a layer called the **middleware**: think of it as the waiter who takes your order to the kitchen and brings the food back. The company replaced that waiter, and my job was to move the store onto the new one while customers kept buying.
+
+Names, paths and code below are simplified. The ideas are the ones we shipped.
+
+## Why Change the Waiter
+
+The company runs more than a dozen websites: stores, product pages, sign-up flows. Over the years each one got its own middleware and its own content system, on a mix of stacks. Every site was a small kingdom with its own servers to pay for, its own security holes to patch and its own way of doing the same things.
+
+The plan was to merge all of that into one shared middleware and one shared content system. Each website keeps its own brand and its own customer journey. Only the layers behind them are shared.
+
+```mermaid
+flowchart TD
+  accTitle: Before and after
+  accDescr: Before, every website had its own middleware and its own content system. After, every website talks to one shared middleware and one shared content system, while keeping its own look.
+  subgraph before["<b>Before</b>: one of everything per site"]
+    w1["Store"] --> m1["Its own middleware"] --> c1["Its own CMS"]
+    w2["Product site"] --> m2["Its own middleware"] --> c2["Its own CMS"]
+    w3["Sign-up site"] --> m3["Its own middleware"] --> c3["Its own CMS"]
+  end
+  subgraph after["<b>After</b>: shared layers"]
+    a1["Store"] --> gw
+    a2["Product site"] --> gw
+    a3["Sign-up site"] --> gw
+    gw["<b>One shared middleware</b><br/>one gateway, one contract"] --> cms["<b>One shared CMS</b>"]
+  end
+  before ~~~ after
+  classDef old fill:#ffb95e,stroke:#25103d,color:#25103d
+  classDef new fill:#7fe0be,stroke:#25103d,color:#25103d
+  class m1,m2,m3,c1,c2,c3 old
+  class gw,cms new
+```
+
+Inside, the shared middleware is not one big codebase again. It is a set of small services, one per job, behind a single gateway that every website calls the same way:
+
+```mermaid
+flowchart TD
+  accTitle: Inside the shared middleware
+  accDescr: Every website calls one gateway. Behind it are nine services, one per job. Those services talk to the core systems for identity, billing and payments, and to the shared content system.
+  sites["Every website,<br/>each with its own brand"] --> gw["<b>Gateway</b>"]
+  gw --> svc["<b>Nine services, one per job</b><br/>login, catalog, coverage,<br/>subscribers, orders, payments,<br/>content, delivery, utilities"]
+  svc --> core["<b>Core systems</b><br/>identity, billing,<br/>one payment gateway"]
+  svc --> cms["<b>Shared CMS</b>"]
+```
+
+One login service, one payment gateway, one place to fix a security bug. A new website no longer needs a new backend, only a new frontend.
+
+My store was one of them. For it, the move meant new addresses, a new way of logging in and new response formats. We made three promises before writing any code:
+
+1. **No page changes.** Pages should not know which middleware answered.
+2. **An instant way back**, without a release.
+3. **Never a double order or a double charge.**
+
+Everything below exists to keep those promises.
+
+## Idea 1: A Translator in Front of Every Call
+
+Every call to the middleware got a small "switcher". It checks whether the new platform is on, calls the right middleware, and translates the new platform's answer into the exact shape the old one used to send.
+
+```mermaid
+flowchart TD
+  accTitle: Switcher and adapter
+  accDescr: A page calls the switcher. It calls either the old middleware or the new platform. Answers from the new platform pass through an adapter, so the page always receives the same shape.
+  page["<b>Page</b><br/>unchanged"] --> sw{"New platform<br/>switched on?"}
+  sw -- no --> legacy["<b>Old middleware</b>"]
+  sw -- yes --> next["<b>New platform</b>"]
+  next --> adapter["<b>Adapter</b><br/>translates the answer"]
+  legacy --> same["Same answer shape<br/>for every page"]
+  adapter --> same
+  classDef old fill:#ffb95e,stroke:#25103d,color:#25103d
+  classDef new fill:#7fe0be,stroke:#25103d,color:#25103d
+  class legacy old
+  class next new
+```
+
+```ts
+// simplified: same name, inputs and return type as before
+export async function getCatalog(): Promise<CatalogResponse> {
+  if (await isNewPlatformEnabled()) {
+    return toLegacyShape(await callNewPlatform("/catalog"));
+  }
+  return legacy.getCatalog();
+}
+```
+
+## Idea 2: A Remote Switch That Fails Safe
+
+"Is the new platform on?" is a feature flag in a remote config service. Flip it and every server follows within a minute. That is promise 2.
+
+The important part is what happens when the flag cannot be read. When in doubt, use the old middleware.
+
+```mermaid
+flowchart TD
+  accTitle: How the switch decides
+  accDescr: If the config service answers, its value is used and remembered. If it fails, the last remembered value is used. With no remembered value, the old middleware is used.
+  ask["Ask the config service"] --> ok{"Did it answer?"}
+  ok -- yes --> use["Use that value<br/>and remember it"]
+  ok -- no --> last{"Remember a<br/>previous value?"}
+  last -- yes --> keep["Keep using it"]
+  last -- no --> legacy["Use the old middleware"]
+```
+
+A switch that turns itself on when its own control panel is down would be a hazard, not a safety switch.
+
+## Idea 3: Looking Is Not Paying
+
+This is the most important rule, and the one a well-meaning engineer or AI agent is most likely to break.
+
+Some requests only **look**: the product list, what is available. If the new platform fails, asking the old one is harmless.
+
+Other requests **change** things: create an order, start a payment. Imagine the card machine freezes at one cashier, so you walk to a second cashier and pay again. Retrying on the other middleware is exactly that.
+
+```mermaid
+flowchart TD
+  accTitle: Reads may fall back, changes never do
+  accDescr: A read goes to the new platform and falls back to the old middleware if it fails. A change goes to one middleware only, and a failure is shown instead of retried elsewhere.
+  req["A request comes in"] --> kind{"Does it change<br/>anything?"}
+  kind -- "no" --> tryNew["Try the new platform"]
+  tryNew --> good{"Answer OK?"}
+  good -- yes --> show["Show it"]
+  good -- no --> old["Ask the old<br/>middleware"]
+  kind -- "yes" --> one["Send to one<br/>middleware only"]
+  one --> fail{"Did it fail?"}
+  fail -- no --> done["Done"]
+  fail -- yes --> err["Show an error,<br/>no retry"]
+```
+
+```ts
+// Read-only: safe to fall back
+const products = await readWithFallback(
+  () => callNewPlatform("/products"),
+  () => legacy.getProducts(),
+);
+
+// Changes something: no fallback, ever
+const order = await callNewPlatform("/orders");
+```
+
+There is one safe exception. Right before forwarding a request that would **create** an order, our server checks the flag again. If it was switched off, the request stops at our server. Nothing was created anywhere, so sending it to the old middleware cannot cause a duplicate.
+
+## Idea 4: A Transaction Finishes Where It Started
+
+Buying is a chain: create the order, pay, then check until payment is confirmed. If the switch flips halfway, the order lives on one middleware and the payment goes to the other. Like a cloakroom ticket, it only works at the counter that issued it.
+
+So when an order is created, the website notes which middleware created it, and every later step follows the note.
+
+```mermaid
+sequenceDiagram
+  accTitle: Locking a transaction to its middleware
+  accDescr: An order created on the new platform is remembered. Payment and status checks go to the new platform even if the switch flips in between.
+  participant C as Customer
+  participant W as Website
+  participant N as New platform
+  C->>W: Buy
+  W->>N: Create order
+  N-->>W: Order 123
+  W->>W: Note: order 123 lives on the new platform
+  Note over W: The switch is flipped off here
+  C->>W: Pay
+  W->>N: Pay for order 123 (follows the note)
+  W->>N: Is order 123 paid?
+  N-->>W: Paid
+```
+
+An order with no note was created before the switch, so it stays on the old middleware.
+
+We learned this from a bug. A session created on the old middleware was sent to the new one, which answered "not found". It looked like missing data, but it was a routing problem. The AI agent kept proposing fixes in the code that handled the response. The cause was one level up. Finding which level a bug lives at is still my job.
+
+## Idea 5: The Keys Stay in the Back Office
+
+The new platform needs a signed handshake and a temporary token. All of that happens on our server, never in the browser, and our server only forwards requests on an explicit allowlist. When the token expires during a busy moment, one handshake serves every waiting request instead of fifty.
+
+Some work also needs several steps with sensitive data, so it runs entirely on the server. Releasing an unpaid reservation is the clearest example:
+
+```mermaid
+flowchart TD
+  accTitle: Releasing an expired reservation
+  accDescr: The server checks payment, then the deadline by its own clock, then decrypts the identifiers and releases the reservation.
+  start["Reservation timer ends"] --> paid{"Was it paid?"}
+  paid -- yes --> stop1["Keep it"]
+  paid -- no --> clock{"Deadline passed,<br/>by the server clock?"}
+  clock -- no --> stop2["Not yet"]
+  clock -- yes --> dec["Decrypt identifiers<br/>on the server"]
+  dec --> rel["Release the reservation"]
+```
+
+The server's clock is used because a customer's device clock can be wrong or changed on purpose, and the decryption key never reaches the browser.
+
+## Where the AI Agent Helped
+
+The more repetitive and lower-risk a task, the more of it the agent did.
+
+```mermaid
+quadrantChart
+  accTitle: Who did what
+  accDescr: Repetitive, low-risk tasks such as answer translations went to the agent. High-risk decisions such as fallback rules stayed with me.
+  title Who did what
+  x-axis Low risk --> High risk
+  y-axis One-off decision --> Repetitive work
+  quadrant-1 Agent drafts, I review closely
+  quadrant-2 Agent does it
+  quadrant-3 Quick to do by hand
+  quadrant-4 I decide
+  Answer translations: [0.2, 0.85]
+  Switcher boilerplate: [0.3, 0.75]
+  Finding every old call: [0.35, 0.65]
+  Failure-case checklist: [0.6, 0.7]
+  Error messages: [0.7, 0.35]
+  Fallback rules: [0.85, 0.2]
+  Bug at the routing level: [0.8, 0.1]
+```
+
+It mapped every old call, wrote the translators and error tables, and, when I asked it to attack its own work (timeouts, malformed answers, both middlewares down), found cases I had missed. I kept the architecture, the fallback rules and the error messages customers read.
+
+Every purchase flow was then tested on staging twice, with the switch on and off, and I clicked through each one myself. The dangerous mistakes in a migration do not crash anything. They quietly show the wrong status.
+
+## The Short Version
+
+1. Put a translator at the boundary, so pages never learn which system answered.
+2. Make the switch fail safe: when unsure, use the old system.
+3. Let lookups fall back. Never let payments or orders fall back.
+4. Lock every transaction to the system that created it.
+5. Keep secrets and multi-step work on the server.
+
+Customers kept buying the whole time and noticed nothing, which was the point. For the storefront this ran on, see [how we rebuilt it one flow at a time](/blog/rebuilding-a-live-store-one-flow-at-a-time).

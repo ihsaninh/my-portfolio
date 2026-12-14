@@ -1,0 +1,205 @@
+---
+title: "Rebuilding a Live Store, One Flow at a Time"
+date: 2026-12-13
+excerpt: "Ten months, about 300 commits, three purchase flows rebuilt while the store kept selling. How we did it with an AI agent, explained with diagrams for engineers and everyone else."
+tags: ["Case Study", "Frontend", "Next.js", "AI Agents", "Developer Workflow"]
+description: "A storefront revamp told with diagrams: rebuilding one purchase flow at a time, route guards, one payment page instead of 34, design tokens, a maintenance switch, and what the AI agent did."
+---
+
+Think of a shop renovated while it stays open. You do not close the whole building. You close one aisle, rebuild it, open it again, and move to the next, while customers keep buying in the others.
+
+That is how we rebuilt the online store I work on. It sells three things: physical SIM cards delivered to your door, eSIMs you install with a QR code, and data packages for a number you already have. The revamp ran in one long branch from January to October, about 300 commits, with an AI coding agent next to me the whole way.
+
+Product names are left out. The scope and the problems are as they happened.
+
+## Ten Months in One Branch
+
+```mermaid
+flowchart TD
+  accTitle: The revamp, month by month
+  accDescr: January to February, a pre-registration flow. March to April, the new homepage and the eSIM flow with QR codes. May, payment pages merged and the first framework upgrade. June, analytics, the API proxy and maintenance mode. July, design tokens and stricter types. August to October, product pages restructured and add-on packages.
+  m1["<b>Jan to Feb</b><br/>Pre-registration flow"] --> m2["<b>Mar to Apr</b><br/>New homepage, eSIM with QR code"]
+  m2 --> m3["<b>May</b><br/>Payment pages merged, first upgrade"]
+  m3 --> m4["<b>Jun</b><br/>Analytics, API proxy, maintenance mode"]
+  m4 --> m5["<b>Jul</b><br/>Design tokens, stricter types"]
+  m5 --> m6["<b>Aug to Oct</b><br/>Product pages restructured, add-ons"]
+```
+
+A revamp this size is where an agent helps the most, and also where it can do the most damage. These are the rules that kept it on track.
+
+## One Aisle at a Time
+
+Each of the three things the store sells has its own long checkout:
+
+```mermaid
+flowchart TD
+  accTitle: The three purchase flows
+  accDescr: All three flows start by picking a product. The SIM flow continues with registration, a delivery address and courier, order details and payment. The eSIM flow continues with picking a number, registration, order details, payment and a QR code. The data package flow continues with entering a number, a one-time code, payment and success.
+  pick["Pick a product"] --> sim["<b>SIM card</b>"]
+  pick --> esim["<b>eSIM</b>"]
+  pick --> pkg["<b>Data package</b>"]
+  sim --> s1["Register, address on a map,<br/>choose a courier"] --> s2["Order details"] --> pay1["Pay"]
+  esim --> e1["Pick a number,<br/>register"] --> e2["Order details"] --> pay2["Pay"] --> qr["QR code to install"]
+  pkg --> p1["Enter your number,<br/>confirm with a code"] --> pay3["Pay"]
+```
+
+We rebuilt one flow completely, design, data, payment and success page, before touching the next. Half-finished flows are how a store ends up with a new product page that leads into an old checkout.
+
+## You Cannot Skip the Line
+
+A checkout is a series of steps, and every step needs what the previous ones collected. Before the revamp, nothing stopped someone from opening the payment page directly, with no product and no address, and landing on a broken screen.
+
+Think of airport checkpoints: you cannot reach the gate without passing security, and if you try, you are sent back to the checkpoint you skipped.
+
+```mermaid
+flowchart TD
+  accTitle: How the route guard works
+  accDescr: A visitor opens a step. The guard checks whether the earlier steps are complete. If they are, the page loads. If not, the visitor is sent back to the last step that is missing data.
+  open["Visitor opens a step,<br/>for example payment"] --> check{"Are the earlier<br/>steps complete?"}
+  check -- yes --> show["Show the page"]
+  check -- no --> back["Send them back to<br/>the step that is missing"]
+```
+
+Every step is one line of configuration: where it lives, what it needs, and where to send you if that is missing.
+
+```ts
+// simplified
+const ROUTES = [
+  { path: "/choose", step: 1, redirectTo: "/" },
+  { path: "/register", step: 2, redirectTo: "/choose", guard: hasProduct },
+  { path: "/delivery", step: 3, redirectTo: "/register", guard: hasCustomer },
+  { path: "/order", step: 4, redirectTo: "/delivery", guard: hasAddress },
+];
+```
+
+The same list also drives the progress bar at the top of each page, so the step numbers and the rules can never disagree.
+
+## One Payment Page Instead of 34
+
+Before the revamp, every payment method had its own page, and so did its timeout page, and the whole set was copied once per flow. Eight payment methods with two pages each, plus one shared step, copied for two flows: 34 files that were nearly identical.
+
+```mermaid
+flowchart TD
+  accTitle: Payment pages before and after
+  accDescr: Before, each flow had a separate page and timeout page for every payment method. After, each flow has one page that reads the payment method from the address and builds the screen from shared parts.
+  subgraph before["<b>Before</b>: 34 near-copies"]
+    b1["A page for each<br/>payment method"] --> b4["A timeout page for each<br/>payment method"]
+    b4 --> b3["The whole set<br/>copied once per flow"]
+  end
+  subgraph after["<b>After</b>: one page per flow"]
+    slug["One payment page<br/>reads the method<br/>from the address"] --> parts["Shared parts:<br/>countdown, instructions,<br/>status check"]
+  end
+  before ~~~ after
+  classDef old fill:#ffb95e,stroke:#25103d,color:#25103d
+  classDef new fill:#7fe0be,stroke:#25103d,color:#25103d
+  class b1,b3,b4 old
+  class slug,parts new
+```
+
+Now there is one payment page per flow. It reads the method from the address (`/payment/bank-a`) and builds the screen from shared parts. Adding a payment method means adding data, not copying a folder. We went from 34 files for two flows to 10 files for all three.
+
+This was also the clearest place to say no to the agent. Its default when two screens look alike is to copy one and tweak it. One component with props for the differences was always the answer.
+
+## Rules the Agent Cannot Forget
+
+The new design came from Figma, with a design system behind it. Agents love copying exact values out of a design file. It looks right in a screenshot and quietly breaks the design system months later. So colors and font sizes come from tokens only:
+
+```tsx
+// Bad: values copied from the design file
+<div className="bg-[#E4002B] text-[15px]">
+
+// Good: tokens from the design system
+<div className="bg-primary text-body">
+```
+
+Types got the same treatment: one file per domain, and `any` became a lint error instead of a warning. When the agent guesses a field name wrong, typecheck fails in seconds instead of in production. It does not catch every shortcut (watch for `as unknown as` in review), but it catches most.
+
+None of these rules live in my head. They live in `AGENTS.md` at the root of the project, so every agent session starts with them, and I stopped repeating myself.
+
+## One Door to the Backend
+
+Before, API calls were spread across the codebase, and the token for the middleware sat in a browser cookie, attached by hand on every call. Now the browser only talks to our own server, which checks the request against an allowlist and adds the token before forwarding it.
+
+```mermaid
+flowchart TD
+  accTitle: The API proxy
+  accDescr: The browser calls our own server. The server checks the address against an allowlist, adds the token and forwards the request to the middleware. The browser never sees the token.
+  browser["Browser"] --> proxy["<b>Our server</b>"]
+  proxy --> allowed{"On the<br/>allowlist?"}
+  allowed -- no --> refuse["Refuse"]
+  allowed -- yes --> fwd["Add the token,<br/>forward"] --> mw["Middleware"]
+```
+
+The token never reaches the browser, so it cannot leak from client code. Token refresh, error handling and logging live in one place instead of twenty. And any endpoint that is not on the list simply does not exist from the outside.
+
+## A Switch to Close the Store
+
+When a backend system is down, the worst outcome is customers filling in a whole form and failing at payment. So the store got a maintenance mode, controlled remotely, with no deploy needed.
+
+```mermaid
+sequenceDiagram
+  accTitle: Turning on maintenance mode
+  accDescr: Someone turns on the maintenance flag in the remote config. The website reads it and sets a cookie. On the next page request, the edge layer sees the cookie and shows the maintenance page instead of the store.
+  participant O as Operations
+  participant R as Remote config
+  participant W as Website
+  participant E as Edge layer
+  O->>R: Turn maintenance on
+  W->>R: Read the flag
+  R-->>W: On
+  W->>W: Set a maintenance cookie
+  W->>E: Next page request
+  E-->>W: Show the maintenance page
+```
+
+The check happens at the edge, before any page code runs, so a broken backend cannot break the maintenance page too.
+
+## Tracking Is Part of the Feature
+
+Every flow reports its steps as standard e-commerce events, so a drop between two steps shows up in data, not in complaints.
+
+```mermaid
+flowchart TD
+  accTitle: The purchase funnel
+  accDescr: The tracked steps are viewing the product list, opening a product, starting checkout, adding delivery details, choosing a payment method and completing the purchase.
+  a["Sees the product list"] --> b["Opens a product"] --> c["Starts checkout"] --> d["Adds delivery details"] --> e["Chooses how to pay"] --> f["Completes the purchase"]
+```
+
+One rule here was mine to enforce: event names never change. Reports and dashboards are built on those names, and a renamed event breaks every one of them silently. Nothing in the code warns you.
+
+## Paying Old Bills
+
+A branch that already touches everything is the cheapest time to upgrade:
+
+| | Before | After |
+|---|---|---|
+| Next.js | 13 | 16 |
+| React | 18 | 19 |
+| ESLint | 8 | 9 |
+| Node | 16 | 24 |
+| Docker | single stage | multi-stage, standalone output |
+
+The agent handled the version bumps and the small breakages after each one. The rule: every upgrade lands in its own commit, never mixed with feature work, so when something breaks, there is one suspect. The same went for the container image: when a security scan flagged vulnerabilities, each fix was its own small change.
+
+## Who Did What
+
+| The agent | Me |
+|---|---|
+| Read Figma and the existing components before writing new ones | Decided what gets shared and what stays separate |
+| Built repetitive parts: form sections, payment parts, type moves | Reviewed every type that carries money: orders, payments, registration |
+| Found dead pages and unused packages | Kept event names stable |
+| Fixed the small breakages after each upgrade | Decided when a flow was done and could ship |
+
+Every flow was then checked the same way: typecheck, lint, build, and a full click-through on staging. Pick a product, register, pay with a test method, land on the success page, check the QR code. The bugs that matter in a revamp are not crashes. They are a button that submits twice or a success page with the wrong order number, and only walking the flow finds them.
+
+## The Short Version
+
+1. Rebuild one flow completely before starting the next.
+2. Guard every step, so nobody lands on a page without what it needs.
+3. Turn near-copies into one page with shared parts.
+4. Put the rules (tokens, strict types) in `AGENTS.md`, not in your head.
+5. One door to the backend, with the token on the server.
+6. Ship tracking and a maintenance switch with the revamp, not after.
+7. Upgrade in separate commits.
+
+The store kept selling the whole time. Later, the middleware behind it was replaced too, and that got [its own write-up](/blog/moving-a-live-store-to-a-new-middleware).

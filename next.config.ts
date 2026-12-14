@@ -17,6 +17,21 @@ const nextConfig: NextConfig = {
           }
         : false,
   },
+  async redirects() {
+    return [
+      {
+        source:
+          "/blog/migrating-a-production-frontend-to-a-new-middleware-with-an-ai-agent",
+        destination: "/blog/moving-a-live-store-to-a-new-middleware",
+        permanent: true,
+      },
+      {
+        source: "/blog/revamping-a-production-storefront-with-an-ai-agent",
+        destination: "/blog/rebuilding-a-live-store-one-flow-at-a-time",
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {
