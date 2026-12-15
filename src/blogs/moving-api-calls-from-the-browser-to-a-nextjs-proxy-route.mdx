@@ -1,0 +1,260 @@
+---
+title: "Moving API Calls From the Browser to a Next.js Proxy Route"
+date: 2026-12-15
+excerpt: "How we moved a live store's API calls from the browser to a Next.js proxy route, flow by flow: normal requests, token refresh, and actions that need several API calls."
+tags: ["Case Study", "Next.js", "TypeScript", "Frontend", "Migration"]
+description: "A case study in moving browser API calls to a Next.js proxy route: one HTTP client, an allowlist, a server-side token and dedicated routes."
+---
+
+On the online store I work on, the browser used to call the API directly and carry the token for it. In June we moved those calls behind a proxy route on our own server.
+
+I gave this one short section in [the post about rebuilding the store](/blog/rebuilding-a-live-store-one-flow-at-a-time). This is the longer version: how a call worked before, how each kind of request works now, and which details are easy to miss.
+
+Endpoints, file names and cookie names are invented, and the code is cut down to the parts that carry the idea. Where a real flow would say too much about the systems behind the store, I use a made-up one and say so.
+
+## Before: The Browser Did Everything
+
+The browser asked our server for a token, saved it in a cookie that JavaScript could read, then called the API directly.
+
+```mermaid
+sequenceDiagram
+  accTitle: API calls before the proxy
+  accDescr: The browser asks our server for a token, our server gets one from the API and returns it, and the browser stores it in a cookie. The browser then calls the API directly with that token.
+  participant B as Browser
+  participant S as Our server
+  participant A as API
+  B->>S: I need a token
+  S->>A: Request a token
+  A-->>S: Token
+  S-->>B: Token
+  B->>B: Save it in a cookie
+  B->>A: Get products, with the token
+  A-->>B: Products
+```
+
+This is a common setup, and it has a common weakness: whatever the browser holds, any script on the page can read, and any visitor can see in the network tab.
+
+It also makes the frontend complicated. Our shared HTTP client had to look after the token on every request:
+
+```ts
+// before, simplified: runs in the browser
+const apiClient = axios.create({ baseURL: process.env.API_URL });
+
+apiClient.interceptors.request.use(async (config) => {
+  const token = readCookie("api_token") ?? (await fetchToken());
+  config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
+
+// plus: refresh on 403, retry the request, reload the page
+// if that fails, and a timer that renews the token
+```
+
+If you are checking your own project, remember that `NEXT_PUBLIC_` is not the only way a value reaches the browser. Anything listed under `env` in `next.config.js` can end up in the bundle too.
+
+## After: The Browser Knows One Address
+
+```mermaid
+flowchart TD
+  accTitle: API calls through the proxy
+  accDescr: The browser calls our own server. The proxy checks where the request came from, then checks the allowlist, then adds the token and calls the API. A request that fails a check is refused.
+  b["Browser calls /api/products"] --> src{"From our<br/>own site?"}
+  src -- no --> r1["Refuse: 403"]
+  src -- yes --> list{"On the<br/>allowlist?"}
+  list -- no --> r2["Refuse: 404"]
+  list -- yes --> tok["Add the server's token"] --> api["API"]
+```
+
+This is what is left of the HTTP client:
+
+```ts
+// after
+const apiClient = axios.create({
+  baseURL: "/api",
+  headers: { "X-Requested-With": "XMLHttpRequest" },
+});
+```
+
+The interceptors, the cookie and the timer are gone. A few weeks earlier we had moved every service function onto this one client. Before that, each call attached the token by hand. That preparation is why changing `baseURL` was enough to redirect all of them at once. If your calls are scattered, put them behind one client first.
+
+A rewrite sends those calls to the proxy:
+
+```js
+// next.config.js
+async rewrites() {
+  return [
+    {
+      source: "/api/:path((?!proxy(?:/|$)).*)",
+      destination: "/api/proxy/:path*",
+    },
+  ];
+},
+```
+
+Next.js checks these rewrites after it looks for fixed API routes. A file such as `pages/api/shipping-quote.ts` therefore still wins over the proxy, which matters for the third flow below.
+
+## The Allowlist
+
+A proxy adds a valid token to whatever it forwards. Without a list, it would do that for any path a stranger types in. So each endpoint is registered by exact path and method:
+
+```ts
+// lib/allowlist.ts
+const ALLOWED: Record<string, string[]> = {
+  "/products": ["GET"],
+  "/stock": ["POST"],
+  "/orders": ["POST"],
+  "/payments": ["POST"],
+};
+
+export const getAllowedMethods = (path: string) => ALLOWED[path];
+```
+
+Exact paths are the simplest option when IDs travel in the request body. With IDs in the URL you need patterns, and those should accept only the characters an ID can contain.
+
+In development, the 404 response also says which file to register the endpoint in. Otherwise every new endpoint starts with someone wondering why a correct URL is "not found".
+
+An allowlist limits what can be called, not who may see the result. If you build one, keep checking access to personal data separately, in the API or in the route.
+
+## Flow 1: A Normal Request
+
+Most calls need nothing special. The store uses the Pages Router, so the proxy is one catch-all API route:
+
+```ts
+// pages/api/proxy/[...path].ts (simplified)
+import type { NextApiRequest, NextApiResponse } from "next";
+
+import { getAllowedMethods } from "@/lib/allowlist";
+import { callApi, readRawBody, sendResponse } from "@/lib/proxy";
+import { isTrustedSource } from "@/lib/request-source";
+import { clearToken } from "@/lib/server-token";
+
+export const config = { api: { bodyParser: false } };
+
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  if (!isTrustedSource(req)) return res.status(403).json({ error: "Forbidden" });
+
+  const path = `/${[req.query.path].flat().join("/")}`;
+  const methods = getAllowedMethods(path);
+  if (!methods) return res.status(404).json({ error: "Not found" });
+  if (!methods.includes(req.method ?? "")) return res.status(405).end();
+
+  const body = await readRawBody(req);
+  let response = await callApi(req, path, body);
+  if (response.status === 401 || response.status === 403) {
+    clearToken();
+    response = await callApi(req, path, body);
+  }
+  return sendResponse(response, res);
+}
+```
+
+`bodyParser: false` keeps Next.js from parsing the body, so JSON and form data both pass through exactly as they were sent. `callApi` drops the browser's cookies and any `Authorization` header before adding our own token.
+
+## Flow 2: The Token Expires
+
+The token now lives on the server. When it expires, many customers may be browsing at once, and each of their requests finds out at the same time. They should all wait for one refresh:
+
+```mermaid
+sequenceDiagram
+  accTitle: Many requests share one token refresh
+  accDescr: Two requests arrive when there is no valid token. The first starts a token request. The second waits for the same one. Both continue with the new token.
+  participant R1 as Request 1
+  participant R2 as Request 2
+  participant T as Token cache
+  participant A as API
+  R1->>T: Token?
+  T->>A: Request a new token
+  R2->>T: Token?
+  Note over T: Already asking, so request 2 waits
+  A-->>T: New token
+  T-->>R1: New token
+  T-->>R2: New token
+```
+
+```ts
+// lib/server-token.ts (simplified)
+import { requestToken } from "./request-token";
+
+// requestToken() resolves to { value: string; expiresAt: number }
+type Token = Awaited<ReturnType<typeof requestToken>>;
+
+let cached: Token | null = null;
+let pending: Promise<Token> | null = null;
+
+export async function getToken(): Promise<string> {
+  if (cached && cached.expiresAt > Date.now()) return cached.value;
+
+  pending ??= requestToken()
+    .then((token) => (cached = token))
+    .finally(() => {
+      pending = null;
+    });
+  return (await pending).value;
+}
+
+export const clearToken = () => {
+  cached = null;
+};
+```
+
+We set the expiry a little earlier than the real one, with a small random offset, so several server instances do not all refresh in the same second.
+
+The API can also reject a token before we expect it to. That is what the retry in the proxy is for: clear the token, get a new one, try once more. Repeating a `POST` is acceptable in this one case because a request refused for its token was never processed. We do not retry after any other error, for the reasons in [the middleware migration post](/blog/moving-a-live-store-to-a-new-middleware).
+
+This cache is only safe because the token belongs to the app. Server memory is shared by every visitor, so a token that belongs to one user must never be stored this way.
+
+## Flow 3: One Click, Several API Calls
+
+Some actions need more than one API call, and the steps in between involve data the browser has no reason to handle. Here is a made-up example: a shipping quote. The customer enters a postcode. The server looks up which warehouse will send the parcel, asks for the courier's rate from there, and adds the handling fee.
+
+A plain proxy would let the browser make each call and carry the data between them, including the warehouse and the courier's own rate. A dedicated route keeps all of that on the server:
+
+```mermaid
+sequenceDiagram
+  accTitle: A shipping quote on a dedicated route
+  accDescr: The browser sends a postcode once. The route validates it, finds the warehouse, asks for the courier rate, adds the fee, and returns only the final price.
+  participant B as Browser
+  participant R as Quote route
+  participant A as API
+  B->>R: Postcode
+  R->>R: Validate the input
+  R->>A: Which warehouse?
+  A-->>R: Warehouse
+  R->>A: Courier rate from there
+  A-->>R: Rate
+  R->>R: Add the handling fee
+  R-->>B: Final price only
+```
+
+The warehouse and rate endpoints stay off the allowlist, so the browser cannot call them. The dedicated route can, because it runs on the server.
+
+That became our rule for choosing between the two. If a request can be forwarded as it is, it goes on the allowlist. If the server has to check, combine or hide something, it gets its own route.
+
+## Two Details That Are Easy to Miss
+
+These apply to any proxy of this kind, so check them in yours.
+
+**The visitor's IP address.** Behind a proxy, the API sees your server as the caller of every request. If it needs the visitor's address, for rate limits or for logs, the proxy has to pass it on, and the token request should do the same. Read the address only from a header your own CDN or load balancer sets, because a visitor can write anything into the others.
+
+**A missing `Origin` header.** It is natural to write "if there is an `Origin`, compare it with our domain". That leaves open what happens when there is none. Browsers always send `Origin` on a `POST`, so a missing one means the caller is probably not a browser, and refusing it is the safer default:
+
+```ts
+// lib/request-source.ts (simplified)
+import type { NextApiRequest } from "next";
+
+export function isTrustedSource(req: NextApiRequest) {
+  const { origin } = req.headers;
+  if (origin) return origin === process.env.SITE_URL;
+
+  // Browsers may leave Origin out of a same-site GET, never out of a POST
+  return req.method === "GET";
+}
+```
+
+A script can still fake the header, so this is a filter and not authentication. It stops other websites from using your proxy from their own pages, and it turns away the simplest scripts.
+
+## Should You Do This?
+
+A proxy means one more network hop, and your server now carries all the API traffic. For a public API with no token, that buys you very little, and calling it from the browser is fine. Some keys also have to stay in the browser. A key for a map script is the usual example, and it should be restricted by domain in the provider's settings.
+
+If your browser holds a token that belongs to your app and not to the user, I would move it. Start by opening the network tab on your own site and reading it as a stranger would.
