@@ -320,6 +320,44 @@ html:has(.portfolio) {
   }
 }
 
+/* Card links: the cut corner grows on hover, and cards and menu items give a
+   little when pressed. The corner animates --cut and the press uses scale,
+   because card-in below already holds clip-path and transform. */
+@property --cut {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@media (hover: hover) {
+  .post-card.sim:hover {
+    --cut: clamp(2.75rem, 6.75vw, 5.75rem);
+  }
+  .featured-post.sim-lg:hover {
+    --cut: clamp(3.5rem, 8.25vw, 6.75rem);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .post-card,
+  .featured-post {
+    transition:
+      background-color 0.15s ease,
+      --cut 0.25s ease-out,
+      scale 0.15s ease-out;
+  }
+  .nav-link {
+    transition:
+      background-color 0.15s ease,
+      scale 0.15s ease-out;
+  }
+  .post-card:active,
+  .featured-post:active {
+    scale: 0.98;
+  }
+  .nav-link:active {
+    scale: 0.94;
+  }
+}
+
 /* Home cards rise and get their cut corner as they scroll into view. Tied to
    the scroll position, so it needs no script and runs backwards too. */
 @supports (animation-timeline: view()) {
@@ -335,6 +373,17 @@ html:has(.portfolio) {
   from {
     transform: translateY(5rem);
     clip-path: polygon(0 0, 100% 0, 100% 0, 100% 100%, 0 100%);
+  }
+  /* Spelled out: an implied end state would skip the hover transition. */
+  to {
+    transform: none;
+    clip-path: polygon(
+      0 0,
+      calc(100% - var(--cut)) 0,
+      100% var(--cut),
+      100% 100%,
+      0 100%
+    );
   }
 }
 
