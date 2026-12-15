@@ -1,4 +1,4 @@
-import Link from "next/link";
+import PageLink from "@/src/shared/components/PageLink";
 
 import FeaturedPost from "./FeaturedPost";
 import PostCard, { type Post } from "./PostCard";
@@ -17,9 +17,9 @@ export default function BlogList({
     return (
       <p>
         No posts on this page.{" "}
-        <Link href="/blog" className="link">
+        <PageLink href="/blog" className="link">
           Go to the first page
-        </Link>
+        </PageLink>
       </p>
     );
   }

@@ -1,6 +1,5 @@
-import Link from "next/link";
-
 import PageBanner from "@/src/shared/components/PageBanner";
+import PageLink from "@/src/shared/components/PageLink";
 import type { Heading } from "@/src/shared/lib/mdx/headings";
 
 import PostCard, { type Post } from "./PostCard";
@@ -60,9 +59,9 @@ export default function BlogPostLayout({
             ))}
           </ul>
           <p className="mt-5 font-bold">
-            <Link href="/blog" className="link inline-block py-2.5">
+            <PageLink href="/blog" className="link inline-block py-2.5">
               All posts
-            </Link>
+            </PageLink>
           </p>
         </section>
       ) : null}

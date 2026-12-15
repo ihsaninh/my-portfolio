@@ -1,7 +1,6 @@
-import Link from "next/link";
-
 import FeaturedPost from "@/src/features/portfolio/components/blog/FeaturedPost";
 import PostCard from "@/src/features/portfolio/components/blog/PostCard";
+import PageLink from "@/src/shared/components/PageLink";
 import { getAllPostsMeta } from "@/src/shared/lib/mdx";
 
 export default function Writing() {
@@ -18,9 +17,9 @@ export default function Writing() {
           Things I wrote down
         </h2>
         <p className="flex flex-wrap gap-x-6 font-bold">
-          <Link href="/blog" className="link inline-block py-2.5">
+          <PageLink href="/blog" className="link inline-block py-2.5">
             All {all.length} posts
-          </Link>
+          </PageLink>
           <a href="/feed.xml" className="link inline-block py-2.5">
             RSS feed
           </a>

@@ -64,6 +64,8 @@ export default function RootLayout({
       lang="en"
       data-scroll-behavior="smooth"
       className={`${jakarta.variable} ${jetbrainsMono.variable}`}
+      // Without an inline name, React cancels the root animation PageTransition needs.
+      style={{ viewTransitionName: "root" }}
       suppressHydrationWarning
     >
       <head>

@@ -1,5 +1,4 @@
-import Link from "next/link";
-
+import PageLink from "@/src/shared/components/PageLink";
 import type { getAllPostsMeta } from "@/src/shared/lib/mdx";
 import { cn } from "@/src/shared/lib/utils";
 
@@ -24,7 +23,7 @@ export default function PostCard({
   const excerpt = post.excerpt || post.description;
 
   return (
-    <Link
+    <PageLink
       href={`/blog/${post.slug}`}
       className={cn("post-card sim", compact && "h-full")}
     >
@@ -44,6 +43,6 @@ export default function PostCard({
       <p className="mt-3">
         <PostMeta date={post.date} readingTime={post.readingTime} />
       </p>
-    </Link>
+    </PageLink>
   );
 }

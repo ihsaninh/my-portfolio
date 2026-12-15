@@ -3,6 +3,8 @@ import Link from "next/link";
 import { NavLinks } from "@/src/features/portfolio/data/navLinks";
 import { socials } from "@/src/features/portfolio/data/socials";
 
+import PageLink from "./PageLink";
+
 export default function Footer() {
   return (
     <footer id="contact" className="surface leading-relaxed">
@@ -39,9 +41,9 @@ export default function Footer() {
           <Link href="/quiz" className="link py-2.5">
             Play the quiz
           </Link>
-          <Link href="/ai-features" className="link py-2.5">
+          <PageLink href="/ai-features" className="link py-2.5">
             AI experiments
-          </Link>
+          </PageLink>
         </nav>
 
         <div className="mt-12 flex flex-col gap-x-10 gap-y-2 border-t-2 border-current/20 pt-6 text-base md:flex-row md:items-center md:justify-between">
@@ -50,9 +52,13 @@ export default function Footer() {
           </p>
           <nav aria-label="Site" className="flex flex-wrap gap-x-6">
             {NavLinks.filter((item) => item.name !== "Contact").map((item) => (
-              <Link key={item.href} href={item.href} className="link py-2.5">
+              <PageLink
+                key={item.href}
+                href={item.href}
+                className="link py-2.5"
+              >
                 {item.name}
-              </Link>
+              </PageLink>
             ))}
             <a href="/feed.xml" className="link py-2.5">
               RSS feed

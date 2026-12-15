@@ -1,4 +1,4 @@
-import Link from "next/link";
+import PageLink from "@/src/shared/components/PageLink";
 
 import type { Post } from "./PostCard";
 import PostMeta from "./PostMeta";
@@ -17,7 +17,7 @@ export default function FeaturedPost({
   const tags = post.tags?.slice(0, 4) ?? [];
 
   return (
-    <Link
+    <PageLink
       href={`/blog/${post.slug}`}
       className="featured-post sim-lg flex h-full flex-col"
     >
@@ -39,6 +39,6 @@ export default function FeaturedPost({
           ))}
         </ul>
       ) : null}
-    </Link>
+    </PageLink>
   );
 }

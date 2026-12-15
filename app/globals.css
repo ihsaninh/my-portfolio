@@ -320,6 +320,87 @@ html:has(.portfolio) {
   }
 }
 
+/* Page change: the new page slides up as a card with the SIM corner cut, while
+   the old one shrinks back and dims. The corner squares off as it lands.
+   PageLink sets the transition type. */
+:root {
+  --stack-cut: clamp(3.5rem, 12vw, 11rem);
+}
+/* On the bar, not <header>: that one has no height, so its snapshot is empty. */
+.nav-bar {
+  view-transition-name: nav-bar;
+}
+::view-transition {
+  pointer-events: none;
+}
+:root:active-view-transition-type(sim-stack)::view-transition {
+  background-color: #25103d;
+}
+/* Lighter than the page, so the dark card stands out against it. */
+:root.dark:active-view-transition-type(sim-stack)::view-transition {
+  background-color: #5a3a86;
+}
+:root:active-view-transition-type(sim-stack)::view-transition-old(root) {
+  mix-blend-mode: normal;
+  animation: stack-back 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+:root:active-view-transition-type(sim-stack)::view-transition-new(root) {
+  mix-blend-mode: normal;
+  animation:
+    stack-rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both,
+    stack-corner 200ms ease-in-out 220ms both;
+}
+::view-transition-group(nav-bar) {
+  z-index: 1;
+  animation: none;
+}
+::view-transition-old(nav-bar) {
+  display: none;
+}
+::view-transition-new(nav-bar) {
+  animation: none;
+}
+::view-transition-group(.page-marker),
+::view-transition-old(.page-marker),
+::view-transition-new(.page-marker) {
+  animation: none;
+}
+@keyframes stack-back {
+  to {
+    transform: scale(0.94);
+    opacity: 0.5;
+  }
+}
+@keyframes stack-rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes stack-corner {
+  from {
+    clip-path: polygon(
+      0 0,
+      calc(100% - var(--stack-cut)) 0,
+      100% var(--stack-cut),
+      100% 100%,
+      0 100%
+    );
+  }
+  to {
+    clip-path: polygon(0 0, 100% 0, 100% 0, 100% 100%, 0 100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+  ::view-transition-old(*) {
+    display: none;
+  }
+}
+
 /* Screenshots include the phone frame: round off the corners behind it. */
 .phone {
   border-radius: 17% / 8.2%;

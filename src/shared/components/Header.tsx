@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
@@ -9,6 +8,7 @@ import { useHideOnScroll } from "@/src/shared/hooks/useHideOnScroll";
 import { cn } from "@/src/shared/lib/utils";
 
 import LogoMark from "./LogoMark";
+import PageLink from "./PageLink";
 import ThemeToggle from "./ThemeToggle";
 
 const HIDE_OFFSET = 120;
@@ -48,14 +48,14 @@ export default function Header() {
       >
         <div className="page pt-3">
           <div className="nav-bar flex flex-wrap items-center gap-x-1 py-2.5 pr-5 pl-3 md:pr-8">
-            <Link
+            <PageLink
               href="/"
               className="mr-auto flex min-h-11 items-center gap-3 px-1 text-xl font-extrabold tracking-[-0.03em]"
               aria-label="Ihsan, home"
             >
               <LogoMark className="size-9" />
               Ihsan
-            </Link>
+            </PageLink>
 
             <nav
               id="site-nav"
@@ -71,14 +71,14 @@ export default function Header() {
                     name === "Writing" && pathname.startsWith("/blog");
                   return (
                     <li key={href}>
-                      <Link
+                      <PageLink
                         href={href}
                         onClick={() => setOpen(false)}
                         aria-current={isActive ? "true" : undefined}
                         className={cn("nav-link", isActive && "is-active")}
                       >
                         {name}
-                      </Link>
+                      </PageLink>
                     </li>
                   );
                 })}
