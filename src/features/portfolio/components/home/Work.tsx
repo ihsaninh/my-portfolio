@@ -42,7 +42,7 @@ function ProjectName({ title }: Readonly<{ title: string }>) {
 
 export default function Work() {
   return (
-    <section id="work">
+    <section id="work" className="scroll-cards">
       <div className="page pt-[clamp(4.5rem,9vw,8.5rem)]">
         <h2 className="mb-10 text-[clamp(2rem,4vw,3.5rem)] leading-[1.1] font-extrabold tracking-[-0.03em]">
           Four I would show you first

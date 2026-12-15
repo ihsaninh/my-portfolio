@@ -320,6 +320,24 @@ html:has(.portfolio) {
   }
 }
 
+/* Home cards rise and get their cut corner as they scroll into view. Tied to
+   the scroll position, so it needs no script and runs backwards too. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .scroll-cards :is(.sim, .sim-lg):not(.sim-lg *) {
+      animation: card-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 22rem;
+    }
+  }
+}
+@keyframes card-in {
+  from {
+    transform: translateY(5rem);
+    clip-path: polygon(0 0, 100% 0, 100% 0, 100% 100%, 0 100%);
+  }
+}
+
 /* Page change: the new page slides up as a card with the SIM corner cut, while
    the old one shrinks back and dims. The corner squares off as it lands.
    PageLink sets the transition type. */

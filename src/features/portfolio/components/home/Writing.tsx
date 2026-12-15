@@ -25,7 +25,7 @@ export default function Writing() {
           </a>
         </p>
       </div>
-      <div className="grid gap-4 lg:grid-cols-[1.45fr_1fr]">
+      <div className="scroll-cards grid gap-4 lg:grid-cols-[1.45fr_1fr]">
         <FeaturedPost post={latest} headingLevel="h3" />
         <ul className="flex flex-col gap-4">
           {recent.map((post) => (

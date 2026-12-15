@@ -10,7 +10,7 @@ export default function About() {
   return (
     <section
       id="about"
-      className="page grid items-start gap-x-16 gap-y-10 pt-[clamp(5rem,10vw,9.5rem)] md:grid-cols-[1fr_1.6fr]"
+      className="scroll-cards page grid items-start gap-x-16 gap-y-10 pt-[clamp(5rem,10vw,9.5rem)] md:grid-cols-[1fr_1.6fr]"
     >
       <div className="sim w-full max-w-[440px] bg-[var(--ground)] transition-colors duration-300 motion-reduce:transition-none">
         <Image
