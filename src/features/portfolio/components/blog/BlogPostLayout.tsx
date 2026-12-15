@@ -2,6 +2,7 @@ import PageBanner from "@/src/shared/components/PageBanner";
 import PageLink from "@/src/shared/components/PageLink";
 import type { Heading } from "@/src/shared/lib/mdx/headings";
 
+import MobileContents from "./MobileContents";
 import PostCard, { type Post } from "./PostCard";
 import PostMeta from "./PostMeta";
 import TableOfContents from "./TableOfContents";
@@ -39,6 +40,7 @@ export default function BlogPostLayout({
         </aside>
 
         <div className="min-w-0 max-w-[46rem]">
+          {headings.length > 1 ? <MobileContents headings={headings} /> : null}
           <article className="mdx-content">{children}</article>
           {tags?.length ? (
             <p className="mt-12">Filed under {tags.join(", ")}.</p>

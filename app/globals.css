@@ -255,6 +255,15 @@ html:has(.portfolio) {
   outline-offset: -5px;
 }
 
+/* Table of contents above a post, on small screens. */
+.contents-card {
+  background-color: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+/* The cut corner would clip an outer outline. */
+.portfolio .contents-card :focus-visible {
+  outline-offset: -5px;
+}
+
 /* Mermaid diagrams in posts. */
 .portfolio .mermaid-diagram {
   margin: 2.25rem 0 2.75rem;
