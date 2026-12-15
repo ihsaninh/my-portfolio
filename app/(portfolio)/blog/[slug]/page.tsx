@@ -31,7 +31,7 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: Params) {
   const { slug } = await params;
   const post = getPostBySlug(slug);
-  if (!post) return {};
+  if (!post) return { title: `Page not found | ${SITE_AUTHOR}` };
   const { meta } = post;
   const url = `${SITE_URL}/blog/${slug}`;
   const og = buildPostOpenGraph({
