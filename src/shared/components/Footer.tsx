@@ -9,8 +9,8 @@ export default function Footer() {
   return (
     <footer id="contact" className="surface leading-relaxed">
       <div className="page pt-[clamp(3.5rem,8vw,7.5rem)] pb-8">
-        <h2 className="text-[clamp(2.25rem,6.4vw,5.75rem)] leading-[1.05] font-extrabold tracking-[-0.04em]">
-          Need a screen made?
+        <h2 className="max-w-[14em] text-balance text-[clamp(2.25rem,6.4vw,5.75rem)] leading-[1.05] font-extrabold tracking-[-0.04em]">
+          Building something people use every day?
         </h2>
         <p className="mt-6 text-[clamp(1.25rem,2.4vw,2rem)] font-bold">
           <a
@@ -22,10 +22,18 @@ export default function Footer() {
         </p>
         <p className="mt-3 max-w-[34em] text-lg">
           Hiring?{" "}
+          <a
+            href="/document/CV-Ihsan-Nurul-Habib.pdf"
+            download
+            className="link"
+          >
+            Download my CV
+          </a>{" "}
+          or{" "}
           <Link href="/hire-me" className="link">
-            Interview the AI version of me
-          </Link>{" "}
-          first.
+            interview the AI version of me
+          </Link>
+          .
         </p>
         <nav
           aria-label="Elsewhere"
