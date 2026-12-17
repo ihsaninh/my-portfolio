@@ -1,3 +1,6 @@
+import { Fragment } from "react";
+
+import { topicHref, topics } from "@/src/features/portfolio/data/topics";
 import PageBanner from "@/src/shared/components/PageBanner";
 import PageLink from "@/src/shared/components/PageLink";
 import type { Heading } from "@/src/shared/lib/mdx/headings";
@@ -43,7 +46,28 @@ export default function BlogPostLayout({
           {headings.length > 1 ? <MobileContents headings={headings} /> : null}
           <article className="mdx-content">{children}</article>
           {tags?.length ? (
-            <p className="mt-12">Filed under {tags.join(", ")}.</p>
+            <p className="mt-12">
+              Filed under{" "}
+              {tags.map((tag, i) => {
+                const topic = topics.find((t) => t.tags.includes(tag));
+                return (
+                  <Fragment key={tag}>
+                    {i > 0 ? ", " : null}
+                    {topic ? (
+                      <PageLink
+                        href={topicHref(topic)}
+                        className="link font-medium"
+                      >
+                        {tag}
+                      </PageLink>
+                    ) : (
+                      tag
+                    )}
+                  </Fragment>
+                );
+              })}
+              .
+            </p>
           ) : null}
         </div>
       </div>

@@ -7,7 +7,11 @@ import { slugify } from "@/src/shared/lib/mdx/headings";
 const languageNames: Record<string, string> = {
   bash: "Terminal",
   javascript: "JavaScript",
+  js: "JavaScript",
   json: "JSON",
+  markdown: "Markdown",
+  text: "Plain text",
+  ts: "TypeScript",
   tsx: "TSX",
   typescript: "TypeScript",
 };
@@ -27,13 +31,22 @@ function Pre(props: ComponentProps<"pre">) {
           type="button"
           className="code-copy-btn"
           data-copy-code
-          aria-label="Copy code"
         >
-          <span className="state-default">Copy</span>
+          <span className="state-default">
+            Copy<span className="sr-only"> code</span>
+          </span>
           <span className="state-copied">Copied</span>
         </button>
       </div>
       <pre tabIndex={0} {...props} />
+    </div>
+  );
+}
+
+function Table(props: ComponentProps<"table">) {
+  return (
+    <div className="mdx-table-wrapper">
+      <table {...props} />
     </div>
   );
 }
@@ -53,6 +66,7 @@ function H2(props: ComponentProps<"h2">) {
 export const mdxComponents: MDXComponents = {
   pre: Pre,
   h2: H2,
+  table: Table,
 };
 
 export function getMDXComponents(): MDXComponents {

@@ -31,13 +31,7 @@ export default function FeaturedPost({
         <p className="mt-5 max-w-[38em] text-lg leading-normal">{excerpt}</p>
       ) : null}
       {tags.length > 0 ? (
-        <ul className="mt-auto flex flex-wrap gap-2 pt-8 text-sm font-bold">
-          {tags.map((tag) => (
-            <li key={tag} className="featured-post-tag">
-              {tag}
-            </li>
-          ))}
-        </ul>
+        <p className="mt-auto pt-8 text-sm font-bold">{tags.join(", ")}</p>
       ) : null}
     </PageLink>
   );

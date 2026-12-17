@@ -8,22 +8,10 @@ export const BLOG_DESC_BASE =
 /** Rendered from the homepage; see app/opengraph-image.png. */
 const SITE_IMAGE = "/opengraph-image.png";
 
-export function getBlogPageMetadata({
-  page = 1,
-  totalPages,
-}: {
-  page?: number;
-  totalPages?: number;
-} = {}): Metadata {
-  const isFirst = page <= 1;
-  const title = isFirst ? BLOG_TITLE_BASE : `${BLOG_TITLE_BASE} – Page ${page}`;
-  const descBase = BLOG_DESC_BASE;
-  const description =
-    !isFirst && totalPages
-      ? `Page ${page} of ${totalPages} – ${descBase}`
-      : descBase;
-
-  const canonical = isFirst ? "/blog" : `/blog/page/${page}`;
+export function getBlogPageMetadata(): Metadata {
+  const title = BLOG_TITLE_BASE;
+  const description = BLOG_DESC_BASE;
+  const canonical = "/blog";
 
   return {
     title,

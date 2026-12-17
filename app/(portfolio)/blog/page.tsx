@@ -2,36 +2,27 @@ import type { Metadata } from "next";
 import Script from "next/script";
 
 import BlogList from "@/src/features/portfolio/components/blog/BlogList";
-import Pagination from "@/src/features/portfolio/components/blog/Pagination";
+import TopicFilter from "@/src/features/portfolio/components/blog/TopicFilter";
+import { isInTopic, topics } from "@/src/features/portfolio/data/topics";
 import PageBanner from "@/src/shared/components/PageBanner";
 import ScrollToTop from "@/src/shared/components/ScrollToTop";
-import { BLOG_PAGE_SIZE, SITE_URL } from "@/src/shared/lib/constants";
+import { SITE_URL } from "@/src/shared/lib/constants";
 import { getAllPostsMeta } from "@/src/shared/lib/mdx";
 import { breadcrumbJsonLd, getBlogPageMetadata } from "@/src/shared/lib/seo";
 
-type SearchProps = { searchParams?: Promise<{ page?: string }> };
+type SearchProps = {
+  searchParams?: Promise<{ topic?: string | string[] }>;
+};
 
-export async function generateMetadata({
-  searchParams,
-}: SearchProps): Promise<Metadata> {
-  const sp = await searchParams;
-  const p = Math.max(1, Number(sp?.page ?? "1"));
-  const totalPages = Math.max(
-    1,
-    Math.ceil(getAllPostsMeta().length / BLOG_PAGE_SIZE),
-  );
-  return getBlogPageMetadata({ page: p, totalPages });
-}
+export const metadata: Metadata = getBlogPageMetadata();
 
 export default async function BlogPage({
   searchParams,
 }: Readonly<SearchProps>) {
   const sp = await searchParams;
   const all = getAllPostsMeta();
-  const totalPages = Math.max(1, Math.ceil(all.length / BLOG_PAGE_SIZE));
-  const current = Math.max(1, Number(sp?.page ?? "1"));
-  const start = (current - 1) * BLOG_PAGE_SIZE;
-  const posts = all.slice(start, start + BLOG_PAGE_SIZE);
+  const topic = topics.find(({ slug }) => slug === sp?.topic);
+  const posts = topic ? all.filter((p) => isInTopic(p.tags, topic)) : all;
   return (
     <>
       <Script
@@ -60,8 +51,8 @@ export default async function BlogPage({
         </p>
       </PageBanner>
       <div className="page py-[clamp(4rem,8vw,7rem)]">
-        <BlogList posts={posts} featureFirst={current === 1} />
-        <Pagination current={current} totalPages={totalPages} />
+        <TopicFilter posts={all} current={topic} />
+        <BlogList posts={posts} featureFirst={!topic} />
       </div>
     </>
   );

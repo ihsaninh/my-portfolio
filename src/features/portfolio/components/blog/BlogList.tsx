@@ -1,11 +1,9 @@
-import PageLink from "@/src/shared/components/PageLink";
-
 import FeaturedPost from "./FeaturedPost";
 import PostCard, { type Post } from "./PostCard";
 
 interface BlogListProps {
   posts: Post[];
-  /** Set the first post large: used on the first page only. */
+  /** Set the first post large: used when no topic is picked. */
   featureFirst?: boolean;
 }
 
@@ -14,14 +12,7 @@ export default function BlogList({
   featureFirst = false,
 }: Readonly<BlogListProps>) {
   if (posts.length === 0) {
-    return (
-      <p>
-        No posts on this page.{" "}
-        <PageLink href="/blog" className="link">
-          Go to the first page
-        </PageLink>
-      </p>
-    );
+    return <p>No posts on this topic yet.</p>;
   }
 
   const [first, ...others] = posts;
@@ -36,7 +27,7 @@ export default function BlogList({
       ) : null}
       <ul className="grid gap-4 md:grid-cols-2">
         {grid.map((post) => (
-          <li key={post.slug}>
+          <li key={post.slug} className="md:last:odd:col-span-2">
             <PostCard post={post} headingLevel="h2" showExcerpt compact />
           </li>
         ))}
