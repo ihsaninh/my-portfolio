@@ -5,23 +5,19 @@ export const SITE_AUTHOR = "Ihsan Nurul Habib";
 /** sessionStorage key for the colour picked in the home headline. */
 export const GROUND_KEY = "ground";
 
+// Every preset must be answerable from the data in hire-me/lib/knowledge.ts.
 export const HR_PRESETS = [
-  "Kenapa tertarik dengan posisi ini?",
-  "Ceritakan proyek terbaru yang paling kamu banggakan.",
-  "Kalau deadline bertabrakan, bagaimana kamu menentukan prioritas?",
-  "Bagaimana cara kamu berkolaborasi dengan tim non-teknis?",
+  "Perkenalkan diri kamu dan pekerjaanmu sekarang.",
+  "Ceritakan revamp AXIS Store yang kamu pimpin.",
+  "Bagaimana kamu bekerja dengan tim lain sampai fitur rilis?",
+  "Bagaimana perjalanan kariermu sejak 2019?",
 ] as const;
 
 export const TECH_PRESETS = [
-  "Gimana desain arsitektur frontend untuk scale?",
-  "Redux vs Zustand — kapan pakai yang mana, dan kenapa?",
-  "Bagaimana Strategi testing kamu di Next.js (unit/integration/e2e)?",
-  "Bagaimana kamu menangani error handling?",
+  "Bagaimana kamu memakai AI coding agent di proyek production?",
+  "Apa yang kamu siapkan sebelum rilis ke production?",
+  "Tech stack apa yang kamu pakai di Solearn AI?",
+  "Bagaimana kamu menerapkan face liveness untuk registrasi kartu?",
 ] as const;
-
-export const PLACEHOLDERS = {
-  HR: "Ask about motivation, collaboration…",
-  TECH: "Ask about architecture, best practices…",
-} as const;
 
 export const MAX_TEXTAREA_HEIGHT = 160;

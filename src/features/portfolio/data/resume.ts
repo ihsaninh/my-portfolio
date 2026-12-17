@@ -95,6 +95,7 @@ export const experienceData: ResumeData[] = [
     endDate: "Aug 2023",
     descriptions: [
       "Developed the NewXLife, EMR and AKBAR projects using Angular CLI.",
+      "NewXLife was runner-up for Scope Based Project of The Year, Large Category, at Axiata Digital Labs in 2022.",
     ],
   },
   {

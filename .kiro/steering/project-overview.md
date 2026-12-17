@@ -10,7 +10,7 @@ This is the personal portfolio & apps platform of Ihsan Nurul Habib (ihsaninh.de
 - **Styling:** Tailwind CSS v4 + CSS variables, dark mode via `class` (next-themes, default dark)
 - **State:** TanStack React Query (server state), Zustand (client state)
 - **Data:** Supabase (PostgreSQL)
-- **AI:** Vercel AI SDK + Google Gemini (RAG-based chat)
+- **AI:** Vercel AI SDK + Google Gemini (hire-me chat, answers from `src/features/portfolio/data`)
 - **Content:** MDX (blog posts in `src/blogs/`)
 - **Forms:** React Hook Form + Zod
 - **Animations:** Framer Motion + CSS animations

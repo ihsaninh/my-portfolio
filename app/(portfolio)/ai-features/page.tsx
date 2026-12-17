@@ -39,9 +39,9 @@ export default function AiFeaturesPage() {
               Interview me
             </h2>
             <p className="mt-5 max-w-[32em]">
-              It answers as me, from my CV, projects and blog posts. Ask about
-              something that isn&apos;t in there and it should say so instead of
-              making it up. It speaks Indonesian.
+              It answers as me, from my CV and projects. Ask about something
+              that isn&apos;t in there and it should say so instead of making it
+              up. Ask in Indonesian or English.
             </p>
             <p className="mt-3 font-bold">
               <Link href="/hire-me" className="link inline-block py-2.5">

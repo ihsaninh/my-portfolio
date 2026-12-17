@@ -105,14 +105,7 @@ export class MarkdownRenderer {
   }
 
   static renderTextBlock(text: string): React.ReactNode {
-    // Normalize inline bullets that AI sometimes emits without newlines
-    const normalized = text
-      .replace(/\s\*\s+/g, "\n* ")
-      .replace(/\s-\s+/g, "\n- ")
-      .replace(/\s•\s+/g, "\n• ")
-      .replace(/\s(\d+)\.\s+/g, "\n$1. ");
-
-    const lines = normalized.split(/\n/);
+    const lines = text.split(/\n/);
     const out: React.ReactNode[] = [];
 
     let i = 0;

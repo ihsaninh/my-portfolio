@@ -2,23 +2,17 @@ import { useEffect, useRef } from "react";
 
 import { MAX_TEXTAREA_HEIGHT } from "@/src/shared/lib/constants";
 
-// Custom hook to lock body overflow when component is mounted
-export function useBodyOverflowLock() {
-  useEffect(() => {
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, []);
-}
-
-// Custom hook to scroll to bottom when dependencies change
+/** Keeps the newest message in view. An empty chat stays at the top. */
 export function useScrollToBottom(messages: unknown[], status: unknown) {
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    if (messages.length === 0) return;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    bottomRef.current?.scrollIntoView({
+      behavior: reduced ? "auto" : "smooth",
+      block: "end",
+    });
   }, [messages, status]);
 
   return bottomRef;
