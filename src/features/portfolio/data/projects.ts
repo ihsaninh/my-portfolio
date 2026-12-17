@@ -26,7 +26,7 @@ export const projects: Project[] = [
     title: "XLSmart Corporate",
     description:
       "XLSMART is a corporate website for PT XLSMART Telecom Sejahtera Tbk, a telecommunications group in Indonesia that owns brands like XL, XL SATU, Smartfren, AXIS, and XL Prioritas",
-    stack: ["React.js", "Next.js", "Flowbite", "TailwindCSS"],
+    stack: ["React.js", "Next.js", "TailwindCSS"],
     image: "/images/projects/XLSmart.webp",
     liveUrl: "https://www.xlsmart.co.id/",
     githubUrl: "",
