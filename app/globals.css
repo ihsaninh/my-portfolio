@@ -80,7 +80,7 @@
   --pick-bg: var(--ink);
   --pick-ink: #ffffff;
 }
-/* Set on <html> by the hero: the color of the project being shown. */
+/* Set on <html> by the hero, and kept on every page: see useGround.ts. */
 [data-ground="setargame"] {
   --ground: #7fe0be;
 }
@@ -1283,7 +1283,7 @@ pre[class*="language-"] .line-highlight {
 }
 .portfolio .code-copy-btn:hover,
 .portfolio .code-copy-btn[data-copied="true"] {
-  background: #dde64a;
+  background: var(--ground);
   color: #25103d;
 }
 .portfolio .mdx-content .code-copy-btn:focus-visible {
@@ -1291,7 +1291,7 @@ pre[class*="language-"] .line-highlight {
   outline-offset: 2px;
 }
 .portfolio .mdx-content pre:focus-visible {
-  outline-color: #dde64a;
+  outline-color: var(--ground);
   outline-offset: -4px;
 }
 /* Syntax colours come from the project grounds. */

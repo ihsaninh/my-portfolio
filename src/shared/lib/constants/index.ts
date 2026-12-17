@@ -2,6 +2,9 @@ export const SITE_URL = "https://ihsaninh.dev";
 export const SITE_NAME = "Ihsan Nurul Habib — Portfolio";
 export const SITE_AUTHOR = "Ihsan Nurul Habib";
 
+/** sessionStorage key for the colour picked in the home headline. */
+export const GROUND_KEY = "ground";
+
 export const HR_PRESETS = [
   "Kenapa tertarik dengan posisi ini?",
   "Ceritakan proyek terbaru yang paling kamu banggakan.",

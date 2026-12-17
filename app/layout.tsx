@@ -8,7 +8,12 @@ import { ThemeProvider } from "next-themes";
 
 import CopyCodeClient from "@/src/features/portfolio/components/blog/CopyCodeClient";
 import QueryProvider from "@/src/shared/components/providers/QueryProvider";
-import { SITE_AUTHOR, SITE_NAME, SITE_URL } from "@/src/shared/lib/constants";
+import {
+  GROUND_KEY,
+  SITE_AUTHOR,
+  SITE_NAME,
+  SITE_URL,
+} from "@/src/shared/lib/constants";
 import { personJsonLd, websiteJsonLd } from "@/src/shared/lib/seo";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -69,6 +74,12 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
+        {/* Before first paint, so a reload does not flash the default colour. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{var g=sessionStorage.getItem("${GROUND_KEY}");if(g)document.documentElement.dataset.ground=g}catch(e){}`,
+          }}
+        />
         <script
           id="ld-person"
           type="application/ld+json"
