@@ -34,21 +34,23 @@ Guidelines for AI agents working on this project.
 
 **Workflow:**
 
-1. Create file at `src/blogs/<slug>.mdx`
-2. Add frontmatter (title, description, date, tags, image)
-3. Create cover image SVG at `public/images/blog/`
-4. Write content with proper markdown headings
-5. Ensure code blocks have language identifiers
+1. Read `docs/blog-post-rules.md` first. It is the source of truth for frontmatter, tags, confidentiality and writing style
+2. Create file at `src/blogs/<slug>.mdx` with the frontmatter below
+3. Keep `draft: true` on every new post. Only remove it when the user asks to publish
+4. Do not add `image` or `cover`, and do not create image files. Share images are generated automatically
+5. Use only the field names below. A misspelled field is ignored, so a misspelled `draft` would publish the post
+6. Go through the checklist at the end of `docs/blog-post-rules.md`, then run `bunx next build`. It skips drafts, so also open the post in `next dev` to validate its frontmatter
 
 **Template:**
 
 ````mdx
 ---
-title: "Blog Title"
-description: "Brief description for SEO"
-date: "YYYY-MM-DD"
-tags: ["tag1", "tag2"]
-image: "/images/blog/slug-name.svg"
+title: "Title in Title Case"
+date: YYYY-MM-DD
+excerpt: "One or two sentences for cards and RSS. Under 200 characters."
+tags: ["Tag One", "Tag Two", "Tag Three"]
+description: "SEO description, under 160 characters."
+draft: true
 ---
 
 ## Introduction
@@ -177,3 +179,21 @@ describe("MyComponent", () => {
 - All pages must be responsive and support dark mode
 - Use `@/` path alias for all imports
 - Follow Conventional Commits for git messages
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
