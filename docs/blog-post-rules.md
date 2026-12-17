@@ -19,6 +19,8 @@ description: "SEO description, under 160 characters, says what the reader learns
 
 - Do not add a `cover` field and do not create SVG or image files. The site makes a share image for every post automatically.
 - The date is the day the post is published, not a future date.
+- Every new post starts with `draft: true` as the last frontmatter line, which keeps it out of the live site. It still shows in `next dev`. Remove the line only when the author asks to publish, and set the date to that day.
+- `title`, `date` and `description` are checked when the site builds. A missing or invalid value fails the build and names the file.
 
 ## 2. Tags
 

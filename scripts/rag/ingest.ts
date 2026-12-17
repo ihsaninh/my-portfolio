@@ -35,7 +35,7 @@ async function collectFromBlogs(): Promise<SourceDoc[]> {
   const docs: SourceDoc[] = [];
   for (const slug of slugs) {
     const p = getPostBySlug(slug);
-    if (!p) continue;
+    if (!p || p.meta.draft) continue;
     docs.push({
       doc_id: `blog:${slug}`,
       source: "blog",

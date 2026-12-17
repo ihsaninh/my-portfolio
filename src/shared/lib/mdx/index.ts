@@ -2,36 +2,36 @@ import fs from "fs";
 import matter from "gray-matter";
 import path from "path";
 
-export type BlogFrontmatter = {
-  title: string;
-  date: string;
-  excerpt?: string;
-  tags?: string[];
-  cover?: string;
-  description?: string;
-  readingTime?: string;
-};
+import { type BlogFrontmatter, parseFrontmatter } from "./frontmatter";
 
 const BLOGS_DIR = path.join(process.cwd(), "src", "blogs");
+
+/** Drafts show up in `next dev` only. */
+const SHOW_DRAFTS = process.env.NODE_ENV === "development";
 
 export function getAllPostSlugs(): string[] {
   if (!fs.existsSync(BLOGS_DIR)) return [];
   const files = fs.readdirSync(BLOGS_DIR).filter((f) => f.endsWith(".mdx"));
-  return files.map((f) => f.replace(/\.mdx$/, ""));
+  return files
+    .map((f) => f.replace(/\.mdx$/, ""))
+    .filter((slug) => getPostBySlug(slug) !== null);
 }
 
+/** Null when the post does not exist, or is a draft outside `next dev`. */
 export function getPostBySlug(
   slug: string
 ): { meta: BlogFrontmatter & { slug: string }; content: string } | null {
   const filePath = path.join(BLOGS_DIR, `${slug}.mdx`);
   if (!fs.existsSync(filePath)) return null;
   const raw = fs.readFileSync(filePath, "utf8");
-  const { data, content } = matter(raw);
+  const { data, content, matter: yaml } = matter(raw);
+  // Checked before validation, so an unfinished draft cannot fail the build.
+  if (data.draft === true && !SHOW_DRAFTS) return null;
   const words = content.trim().split(/\s+/).filter(Boolean).length;
   const minutes = Math.max(1, Math.ceil(words / 200));
   const readingTime = `${minutes} min read`;
   const meta = {
-    ...(data as BlogFrontmatter),
+    ...parseFrontmatter(data, yaml, `${slug}.mdx`),
     readingTime,
     slug,
   };
