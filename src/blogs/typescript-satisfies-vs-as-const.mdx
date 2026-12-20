@@ -1,0 +1,143 @@
+---
+title: "TypeScript satisfies vs as const: Keep the Literal Types, Catch the Typos"
+date: 2026-12-21
+excerpt: "as const keeps literal types but checks nothing. satisfies checks the shape but widens the values. Used together, a config object gets both."
+tags: ["TypeScript", "Frontend", "Developer Workflow"]
+description: "When to use satisfies, when to use as const, and how combining them keeps literal types while TypeScript checks a config object's shape."
+---
+
+Config objects look simple until TypeScript starts widening them. A value you wrote as `"production"` becomes `string`. A key you misspelled sits there quietly. Then a helper that needs the exact key names cannot use the object you just defined.
+
+Two small keywords solve different halves of this problem. `as const` keeps the literal types. `satisfies` checks the shape. I reach for both together more often than either one alone, and this post shows why with one running example.
+
+The names and values below are invented for the example, and each snippet is trimmed to the part that matters.
+
+## The Config Object That Kept Losing Its Keys
+
+Say an app has three environments, and each one needs an API address and a retry count:
+
+```ts
+// simplified
+type Environment = "development" | "staging" | "production";
+
+type AppConfig = Record<
+  Environment,
+  { apiUrl: string; retries: number }
+>;
+```
+
+The obvious way to write the value is a type annotation:
+
+```ts
+// simplified
+const config: AppConfig = {
+  development: { apiUrl: "http://localhost:4000", retries: 0 },
+  staging: { apiUrl: "https://staging.example.com", retries: 2 },
+  production: { apiUrl: "https://api.example.com", retries: 3 },
+};
+```
+
+This checks the shape. Leave out `staging`, or write `retries: "3"`, and TypeScript complains at the definition. The cost shows up later. The type of `config.production.apiUrl` is `string`, not the literal address. The type of `config` has the three environment keys, because `AppConfig` says so, but nothing in the value is readonly, and the specific values are gone from the type.
+
+That loss matters when the object drives other types, like a union built from its keys.
+
+## What as const Gives You, and What It Skips
+
+`as const` tells TypeScript to infer the narrowest type it can. Strings stay literal, arrays become readonly tuples, and every property becomes readonly:
+
+```ts
+// simplified
+const config = {
+  development: { apiUrl: "http://localhost:4000", retries: 0 },
+  staging: { apiUrl: "https://staging.example.com", retries: 2 },
+  production: { apiUrl: "https://api.example.com", retries: 3 },
+} as const;
+
+type ProductionUrl = typeof config.production.apiUrl;
+// "https://api.example.com"
+```
+
+Now the literal types survive, and nobody can assign to `config.production.retries` by accident. The gap is checking. Nothing compares this object against `AppConfig`. Rename `retries` to `retry` in one environment and TypeScript stays silent until some other code reads `.retries` and finds `undefined` in the type. Write `retries: "3"` and the literal type is `"3"`, which is precise and wrong.
+
+So `as const` alone trades safety for precision. On a small list of tab names that trade is fine. On a config object with a known shape, I want the check back.
+
+## Where satisfies Fits
+
+`satisfies` checks that a value matches a type without changing the value's inferred type. That one sentence is the whole feature:
+
+```ts
+// simplified
+const config = {
+  development: { apiUrl: "http://localhost:4000", retries: 0 },
+  staging: { apiUrl: "https://staging.example.com", retries: 2 },
+  production: { apiUrl: "https://api.example.com", retries: 3 },
+} satisfies AppConfig;
+```
+
+A missing environment fails here. A string where `retries` should be a number fails here. An extra key in the object literal fails here too, because excess property checks apply. But the inferred type still comes from the value, so `config.production` keeps its own shape instead of collapsing into the `AppConfig` view.
+
+Used alone, `satisfies` still widens the leaf values. `apiUrl` infers as `string`, and the properties stay writable. The shape is checked, the literals are not kept. That is the mirror image of `as const`.
+
+## Using Both on the Same Object
+
+The two keywords compose. `as const` narrows the inference, and `satisfies` checks the narrowed value against the shape:
+
+```ts
+// simplified
+const config = {
+  development: { apiUrl: "http://localhost:4000", retries: 0 },
+  staging: { apiUrl: "https://staging.example.com", retries: 2 },
+  production: { apiUrl: "https://api.example.com", retries: 3 },
+} as const satisfies AppConfig;
+```
+
+This is the version I keep. A typo in a key name is an error at the definition. The production address keeps its literal type. Every property is readonly, so a stray assignment elsewhere in the codebase fails instead of mutating shared config at runtime.
+
+The same pattern works for arrays of objects, which is where I use it most. A list of tabs needs each entry to have an `id` and a `label`, and the ids should become a union type:
+
+```ts
+// simplified
+type Tab = { id: string; label: string };
+
+const tabs = [
+  { id: "overview", label: "Overview" },
+  { id: "settings", label: "Settings" },
+  { id: "billing", label: "Billing" },
+] as const satisfies readonly Tab[];
+
+type TabId = (typeof tabs)[number]["id"];
+// "overview" | "settings" | "billing"
+```
+
+Add a fourth tab and `TabId` grows with it. Forget a `label` and the error points at the array, not at the component that renders the tabs. No hand-written union beside the array to drift out of sync.
+
+## Picking Between the Three Forms
+
+The choice depends on what the value needs after its definition:
+
+```mermaid
+flowchart TD
+    accTitle: Choosing between annotation, as const, and satisfies
+    accDescr: If literal types are not needed, a plain annotation checks the shape. If they are needed and there is no known shape, as const alone is enough. If both are needed, combine as const with satisfies.
+    A["<b>Start</b><br/>a config value<br/>to define"] --> B{"<b>Need literal</b><br/>types later?"}
+    B -->|No| C["<b>Annotate</b><br/>const config:<br/>AppConfig"]
+    B -->|Yes| D{"<b>Known shape</b><br/>to check?"}
+    D -->|No| E["<b>as const</b><br/>literals and<br/>readonly only"]
+    D -->|Yes| F["<b>Both</b><br/>as const<br/>satisfies AppConfig"]
+```
+
+A plain annotation is still right when the object is just data that other code reads through the declared type. `as const` alone fits short lists of names with no shape to check. The combination earns its place when the value is both checked and used as a source for other types.
+
+## Two Limits Worth Knowing
+
+First, `satisfies` is a compile-time check on values you write in code. It does nothing for JSON that arrives from a network response or a file. That data is still `unknown` until you validate it at runtime, and no keyword changes that.
+
+Second, `as const` makes arrays readonly tuples, and some APIs expect a mutable `string[]`. Passing a readonly tuple to one of those is an error. The fix is usually on the receiving side: a function that only reads the array can accept `readonly string[]`, which accepts both. When I cannot change the receiving type, I keep that one value annotated and accept the wider type.
+
+One smaller detail: `satisfies` does not narrow anything for later code. It is not a type guard. It only answers one question at the definition: does this value fit the shape?
+
+## My Default Now
+
+For config objects, route lists, and tab definitions, I start with `as const satisfies` and drop one half only when it causes friction. The pattern is short, the errors land where the mistake is, and the types downstream stay exact without a second hand-written union to maintain.
+
+If your codebase has config objects with a type annotation and a separate union of keys beside them, that pair is a good first candidate. Merge them into one definition, and let the compiler keep them in sync from then on. It is a small change with a long payoff.
