@@ -1,0 +1,87 @@
+---
+title: "Managing SEO on My Blog: The Full Breakdown"
+date: 2026-12-23
+excerpt: "Every SEO piece on my blog, one by one: metadata, share images, structured data, sitemap, robots, RSS, and llms.txt at the end."
+tags: ["AI Agents", "Next.js", "Frontend", "Developer Workflow"]
+draft: true
+description: "A breakdown of the SEO setup on my Next.js blog, from canonical URLs and JSON-LD to RSS, and where llms.txt fits in the AI era."
+---
+
+SEO is not one trick. It is a stack of small, boring pieces, each one telling a machine something true about your pages. This is the full stack on my blog, piece by piece, in the order a crawler meets them. Everything here is live on this site, and most of it is generated from the same post list, so a new article updates all of it on one deploy.
+
+## Server-Rendered Pages
+
+The base layer: every article is static HTML with the full text in it before any JavaScript runs. A crawler, a chat app preview, or an AI agent fetching the page gets the article itself, not an empty shell waiting for a bundle. If your content needs JavaScript to exist, half your machine readers will never see it.
+
+## Metadata and Canonical URLs
+
+Each post declares its own title, description, and canonical URL. The canonical matters more than it looks. The same article can be reached through tracking parameters, trailing slashes, and www variants. The canonical tag tells search engines which address is the real one, so ranking signals pile up in one place instead of splitting across copies.
+
+The description is written by hand for every post, under 160 characters, and it has to promise only what the article delivers. A description that oversells gets clicks once and trust never again.
+
+## Open Graph and Share Images
+
+When an article link lands in WhatsApp, X, or LinkedIn, the preview card comes from Open Graph tags: title, description, type article, and an image. My share images are generated per post from the title, served from an `/og/` route, so every article gets a proper card without me designing one image per post.
+
+This is SEO too, even if it never shows in a ranking report. A link with a clean preview gets shared. A bare URL gets scrolled past.
+
+## Structured Data With JSON-LD
+
+Metadata says what the page is called. Structured data says what the page is. Each article ships JSON-LD describing the post, its author, and its publish date, and the site itself declares a Person and a WebSite. Machines do not have to infer who wrote the article or when. It is stated in a format built for exactly that.
+
+This is the piece AI systems lean on hardest. When an assistant cites a source, it wants an author and a date it can trust. Structured data hands it both.
+
+## Sitemap and robots.txt
+
+The sitemap lists every page with its last modified date and priority, generated from the post list on each deploy. A hand-maintained sitemap drifts within a month. A generated one cannot forget a new article.
+
+`robots.txt` is short on purpose:
+
+```text
+User-agent: *
+Allow: /
+
+Sitemap: https://ihsaninh.dev/sitemap.xml
+```
+
+Everyone may crawl, including AI crawlers, because I want the articles read and cited. Blocking AI crawlers is a valid choice for some sites. Just make it a choice, not a template accident.
+
+## Internal Links and Related Posts
+
+Articles link to each other with relative links, and each post ends with related articles chosen by shared tags, not just the newest two. Internal links tell crawlers which pages belong together, and they give a human reader a next step that is actually related. Both readers reward the same thing here.
+
+## RSS Feed
+
+RSS looks old and works everywhere. The feed carries every article with its date and tags as categories. People subscribe with it, and so do aggregators, newsletter tools, and agents watching for new content. It is a machine-readable promise: here is what changed, in order, no scraping required.
+
+## Writing That Survives Summarizing
+
+The last classic piece is the writing itself. Clear headings, one main point per article, code in fenced blocks with a language, diagrams with a text description. Agents cite pages they can parse. Vague headings and meaning locked inside images produce vague summaries, and the summary becomes what most people read.
+
+## Verify on the Source
+
+One lesson from this site: check indexing where it counts. A generic search tool once showed my new article as indexed, and I believed it. Google itself showed nothing. Now I verify with a direct site search on Google and with Search Console, and I request indexing there for new posts instead of assuming.
+
+## llms.txt for the AI Era
+
+Everything above was built for search engines and feeds. The newest reader is the language model, and it has one file of its own: `llms.txt`, a plain Markdown map at the site root.
+
+Mine is generated from the post list, like the sitemap:
+
+```markdown
+# Ihsan Nurul Habib
+
+> Portfolio and blog of a frontend and mobile engineer.
+> The blog covers practical engineering notes, including
+> using AI coding agents in real production work.
+
+## Blog posts
+
+- [TypeScript satisfies vs as const](https://ihsaninh.dev/blog/typescript-satisfies-vs-as-const) (2026-12-21): as const keeps literal types but checks nothing. satisfies checks the shape but widens the values.
+```
+
+A title, a short summary, then links with one line each saying what is behind them. An agent deciding whether this blog has anything about proxy routes reads one small file instead of crawling every page and hoping.
+
+Keep the claim honest: support for llms.txt is uneven, many tools ignore it, and no major search engine ranks you for having one. It earns its place because it costs almost nothing to generate, and the tools that do read it get a clean map.
+
+That is the whole stack. None of it is a growth hack. It is a site that states what it is, clearly, in every format its readers speak, including the newest one.
